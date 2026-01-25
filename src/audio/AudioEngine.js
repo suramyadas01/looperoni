@@ -1,0 +1,206 @@
+import * as Tone from 'tone';
+
+class AudioEngine {
+    constructor() {
+        this.instruments = {
+            kick: new Tone.MembraneSynth({
+                pitchDecay: 0.05,
+                octaves: 10,
+                oscillator: { type: "sine" },
+                envelope: {
+                    attack: 0.001,
+                    decay: 0.4,
+                    sustain: 0.01,
+                    release: 1.4,
+                    attackCurve: "exponential"
+                }
+            }).toDestination(),
+
+            snare: new Tone.NoiseSynth({
+                noise: { type: "white" },
+                envelope: {
+                    attack: 0.005,
+                    decay: 0.2,
+                    sustain: 0,
+                }
+            }).toDestination(),
+
+            hihat: new Tone.MetalSynth({
+                frequency: 200,
+                envelope: {
+                    attack: 0.001,
+                    decay: 0.1,
+                    release: 0.01
+                },
+                harmonicity: 5.1,
+                modulationIndex: 32,
+                resonance: 4000,
+                octaves: 1.5
+            }).toDestination(),
+
+            tom: new Tone.MembraneSynth({
+                pitchDecay: 0.05,
+                octaves: 4,
+                oscillator: { type: "sine" }
+            }).toDestination(),
+
+            bass: new Tone.MonoSynth({
+                oscillator: { type: "sawtooth" },
+                envelope: {
+                    attack: 0.005,
+                    decay: 0.2,
+                    sustain: 0.4,
+                    release: 0.8,
+                },
+                filterEnvelope: {
+                    attack: 0.005,
+                    decay: 0.2,
+                    sustain: 0.2,
+                    baseFrequency: 150,
+                    octaves: 3
+                }
+            }).toDestination()
+        };
+
+        // Add some volume controls
+        this.instruments.kick.volume.value = 0;
+        this.instruments.snare.volume.value = -3;
+        this.instruments.hihat.volume.value = -10;
+        this.instruments.tom.volume.value = -2;
+
+        this.isPlaying = false;
+        this.currentStep = 0;
+        this.loop = null;
+        this.muted = {
+            kick: false,
+            snare: false,
+            hihat: false,
+            tom: false,
+            bass: false
+        };
+    }
+
+    async initialize() {
+        await Tone.start();
+        console.log("Audio Engine Initialized");
+    }
+
+    setBpm(bpm) {
+        Tone.Transport.bpm.value = bpm;
+    }
+
+    setMute(name, isMuted) {
+        this.muted[name] = isMuted;
+    }
+
+    start(callback) {
+        if (this.isPlaying) return;
+
+        // Use Tone.Transport to schedule the loop
+        this.loop = new Tone.Sequence((time, step) => {
+            // Callback to UI to trigger visual updates
+            // We'll pass scheduling implementation details in a verify step if needed
+            // Actually, let's just trigger the callback which allows the UI to check what to play
+            // BUT for tight timing, the UI should pass the pattern to the audio engine.
+            // For simplicity/reactivity, we'll let existing pattern reference be used or pass it in.
+
+            // Let's change design slightly: Audio Engine expects "schedule" call with pattern
+            // Or we trigger a callback "onStep" where UI tells us what to play?
+            // Better: UI passes the pattern to the engine, or we assume a shared state.
+            // To keep it clean, let's use the callback to notify only step index, 
+            // but ideally the AUDIO handles the playing based on stored pattern.
+
+            callback(step, time);
+        }, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "16n").start(0);
+
+        Tone.Transport.start();
+        this.isPlaying = true;
+    }
+
+    stop() {
+        if (!this.isPlaying) return;
+
+        if (this.loop) {
+            this.loop.dispose();
+            this.loop = null;
+        }
+
+        Tone.Transport.stop();
+        this.isPlaying = false;
+        this.currentStep = 0;
+    }
+
+    playInstrument(name, time) {
+        if (!this.instruments[name] || this.muted[name]) return;
+
+        if (name === 'hihat') {
+            // vary release/decay for open/closed? 
+            // For now just one hihat sound
+            // MetalSynth expects (note, duration, time, velocity)
+            this.instruments[name].triggerAttackRelease(200, "32n", time, 0.3);
+        } else if (name === 'kick') {
+            this.instruments[name].triggerAttackRelease("C1", "8n", time);
+        } else if (name === 'snare') {
+            this.instruments[name].triggerAttackRelease("8n", time);
+        } else if (name === 'tom') {
+            this.instruments[name].triggerAttackRelease("G2", "8n", time);
+        } else if (name === 'bass') {
+            this.instruments[name].triggerAttackRelease("A1", "8n", time);
+        }
+    }
+
+    updateInstrumentParams(name, params) {
+        if (!this.instruments[name]) return;
+        const instrument = this.instruments[name];
+
+        if (params.volume !== undefined) {
+            instrument.volume.value = params.volume;
+        }
+
+        if (name === 'kick' || name === 'tom') {
+            if (params.pitchDecay !== undefined) instrument.pitchDecay = params.pitchDecay;
+            if (params.octaves !== undefined) instrument.octaves = params.octaves;
+            if (params.decay !== undefined && instrument.envelope) instrument.envelope.decay = params.decay;
+        } else if (name === 'snare') {
+            if (params.decay !== undefined && instrument.envelope) instrument.envelope.decay = params.decay;
+        } else if (name === 'hihat') {
+            if (params.harmonicity !== undefined) instrument.harmonicity = params.harmonicity;
+            if (params.decay !== undefined && instrument.envelope) instrument.envelope.decay = params.decay;
+        } else if (name === 'bass') {
+            if (params.attack !== undefined) instrument.envelope.attack = params.attack;
+            if (params.decay !== undefined) instrument.envelope.decay = params.decay;
+            if (params.sustain !== undefined) instrument.envelope.sustain = params.sustain;
+            if (params.filterFreq !== undefined) instrument.filterEnvelope.baseFrequency = params.filterFreq;
+        }
+    }
+
+    getInstrumentParams(name) {
+        if (!this.instruments[name]) return {};
+        const inst = this.instruments[name];
+
+        const params = {
+            volume: inst.volume.value
+        };
+
+        if (name === 'kick' || name === 'tom') {
+            params.pitchDecay = inst.pitchDecay;
+            params.octaves = inst.octaves;
+            params.decay = inst.envelope.decay;
+        } else if (name === 'snare') {
+            params.decay = inst.envelope.decay;
+        } else if (name === 'hihat') {
+            params.harmonicity = inst.harmonicity;
+            params.harmonicity = inst.harmonicity;
+            params.decay = inst.envelope.decay;
+        } else if (name === 'bass') {
+            params.attack = inst.envelope.attack;
+            params.decay = inst.envelope.decay;
+            params.sustain = inst.envelope.sustain;
+            params.filterFreq = inst.filterEnvelope.baseFrequency;
+        }
+        return params;
+    }
+
+}
+
+export const audio = new AudioEngine();
