@@ -56,5 +56,3 @@ Get the studio running on your local machine in seconds:
 - **Load**: Click any preset in the "FACTORY" or "USER" section to instantly restore the pattern and all instrument settings.
 - **Delete**: Remove custom presets using the **×** button in the User section.
 
----
-*Created with ❤️ for Advanced Agentic Coding.*
