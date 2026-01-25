@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { audio } from '../audio/AudioEngine';
 import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE, INITIAL_BASS_CHORDS } from '../constants';
+import { transposeChordProgression } from '../utils/chordTransposer';
 import Header from './Header';
 import SequencerGrid from './SequencerGrid';
 import PresetsPanel from './PresetsPanel';
@@ -217,9 +218,15 @@ const DrumMachine = () => {
   };
 
   const handleKeyChange = (e) => {
-    const key = e.target.value;
-    setCurrentKey(key);
-    audio.setKey(key);
+    const newKey = e.target.value;
+    const oldKey = currentKey;
+
+    // Intelligently transpose bass chords based on music theory
+    const transposedChords = transposeChordProgression(bassChords, oldKey, newKey);
+    setBassChords(transposedChords);
+
+    setCurrentKey(newKey);
+    audio.setKey(newKey);
   };
 
   const handleBassChordChange = (stepIndex, newChord) => {
