@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../styles/Knob.css';
 
-const Knob = ({ min, max, value, onChange, size = 60, label, step = 1, unit = '' }) => {
+const Knob = ({ min, max, value, onChange, size = 80, label, step = 1, unit = '' }) => {
     const [isDragging, setIsDragging] = useState(false);
     const startY = useRef(null);
     const startValue = useRef(null);

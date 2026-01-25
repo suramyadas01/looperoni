@@ -4,7 +4,7 @@ import { FaPlay, FaStop } from 'react-icons/fa';
 const Header = ({ isPlaying, onTogglePlay, bpm, onBpmChange }) => {
     return (
         <header className="header">
-            <h1>RHYTHM<span className="accent">FORGE</span></h1>
+            <h1 style={{ marginRight: '20px' }}>RHYTHM<span className="accent">FORGE</span></h1>
             <div className="controls">
                 <button
                     className={`play-btn ${isPlaying ? 'active' : ''}`}

@@ -201,6 +201,14 @@ class AudioEngine {
         return params;
     }
 
+    getAllInstrumentParams() {
+        const allParams = {};
+        Object.keys(this.instruments).forEach(name => {
+            allParams[name] = this.getInstrumentParams(name);
+        });
+        return allParams;
+    }
+
 }
 
 export const audio = new AudioEngine();

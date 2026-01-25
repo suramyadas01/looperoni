@@ -67,7 +67,8 @@
 
 .knob-label {
     margin-top: 8px;
-    font-size: 0.75rem;
+    font-size: 0.9rem;
+    /* Increased from 0.75rem */
     color: var(--text-secondary);
     text-transform: uppercase;
     font-weight: 600;
@@ -76,7 +77,8 @@
 }
 
 .knob-value {
-    font-size: 0.7rem;
+    font-size: 0.85rem;
+    /* Increased from 0.7rem */
     color: var(--accent-primary);
     font-family: monospace;
     margin-top: 2px;
