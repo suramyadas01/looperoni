@@ -1,7 +1,7 @@
 import React from 'react';
-import { FaPlay, FaStop } from 'react-icons/fa';
+import { FaPlay, FaStop, FaExpand, FaCompress } from 'react-icons/fa';
 
-const Header = ({ isPlaying, onTogglePlay, bpm, onBpmChange }) => {
+const Header = ({ isPlaying, onTogglePlay, bpm, onBpmChange, isFullscreen, onToggleFullscreen }) => {
     return (
         <header className="header">
             <h1 style={{ marginRight: '20px' }}>RHYTHM<span className="accent">FORGE</span></h1>
@@ -24,6 +24,14 @@ const Header = ({ isPlaying, onTogglePlay, bpm, onBpmChange }) => {
                     />
                     <span className="bpm-display">{bpm}</span>
                 </div>
+
+                <button
+                    className={`fullscreen-btn ${isFullscreen ? 'active' : ''}`}
+                    onClick={onToggleFullscreen}
+                    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                >
+                    {isFullscreen ? <FaCompress /> : <FaExpand />}
+                </button>
             </div>
         </header>
     );

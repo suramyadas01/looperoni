@@ -26,6 +26,8 @@ const DrumMachine = () => {
     tom: -2,
     bass: -5
   });
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const containerRef = useRef(null);
 
   // Ref to access current values inside the Tone.js loop callback without closure staleness
   const patternRef = useRef(pattern);
@@ -38,6 +40,14 @@ const DrumMachine = () => {
   useEffect(() => {
     audioTracksRef.current = audioTracks;
   }, [audioTracks]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
 
   const loadPreset = (name, isCustom = false) => {
     const preset = isCustom ? customPresets[name] : PRESETS[name];
@@ -219,14 +229,26 @@ const DrumMachine = () => {
     audio.updateInstrumentParams(inst, { volume: parseFloat(volume) });
   };
 
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  };
+
   return (
     <div className="app-layout">
-      <div className="drum-machine-container">
+      <div className="drum-machine-container" ref={containerRef}>
         <Header
           isPlaying={isPlaying}
           onTogglePlay={togglePlay}
           bpm={bpm}
           onBpmChange={handleBpmChange}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
         />
 
         <SequencerGrid
