@@ -27,6 +27,7 @@ const DrumMachine = () => {
     bass: -5
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [currentKey, setCurrentKey] = useState('C');
   const containerRef = useRef(null);
 
   // Ref to access current values inside the Tone.js loop callback without closure staleness
@@ -238,6 +239,11 @@ const DrumMachine = () => {
       document.exitFullscreen();
     }
   };
+  const handleKeyChange = (e) => {
+    const key = e.target.value;
+    setCurrentKey(key);
+    audio.setKey(key);
+  };
 
   return (
     <div className="app-layout">
@@ -249,6 +255,8 @@ const DrumMachine = () => {
           onBpmChange={handleBpmChange}
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}
+          currentKey={currentKey}
+          onKeyChange={handleKeyChange}
         />
 
         <SequencerGrid

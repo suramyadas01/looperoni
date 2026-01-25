@@ -1,7 +1,17 @@
 import React from 'react';
-import { FaPlay, FaStop, FaExpand, FaCompress } from 'react-icons/fa';
+import { FaPlay, FaStop, FaExpand, FaCompress, FaMusic } from 'react-icons/fa';
+import { MUSICAL_KEYS } from '../constants';
 
-const Header = ({ isPlaying, onTogglePlay, bpm, onBpmChange, isFullscreen, onToggleFullscreen }) => {
+const Header = ({
+    isPlaying,
+    onTogglePlay,
+    bpm,
+    onBpmChange,
+    isFullscreen,
+    onToggleFullscreen,
+    currentKey,
+    onKeyChange
+}) => {
     return (
         <header className="header">
             <h1 style={{ marginRight: '20px' }}>RHYTHM<span className="accent">FORGE</span></h1>
@@ -23,6 +33,19 @@ const Header = ({ isPlaying, onTogglePlay, bpm, onBpmChange, isFullscreen, onTog
                         onChange={onBpmChange}
                     />
                     <span className="bpm-display">{bpm}</span>
+                </div>
+
+                <div className="key-control">
+                    <FaMusic className="key-icon" title="Musical Key" />
+                    <select
+                        value={currentKey}
+                        onChange={onKeyChange}
+                        className="key-selector"
+                    >
+                        {MUSICAL_KEYS.map(k => (
+                            <option key={k} value={k}>{k}</option>
+                        ))}
+                    </select>
                 </div>
 
                 <button

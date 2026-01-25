@@ -116,6 +116,11 @@ class AudioEngine {
         this.muted[id] = isMuted;
     }
 
+    setKey(key) {
+        this.currentKey = key;
+    }
+    kitchen
+
     start(callback) {
         if (this.isPlaying) return;
 

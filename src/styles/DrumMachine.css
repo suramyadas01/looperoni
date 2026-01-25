@@ -126,6 +126,39 @@ input[type=range] {
     background: rgba(0, 243, 255, 0.1);
 }
 
+.key-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-color);
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--surface-highlight);
+    height: 40px;
+    box-sizing: border-box;
+}
+
+.key-icon {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.key-selector {
+    background: transparent;
+    border: none;
+    color: var(--accent-primary);
+    font-family: monospace;
+    font-size: 1.1rem;
+    cursor: pointer;
+    font-weight: bold;
+    outline: none;
+}
+
+.key-selector option {
+    background: var(--surface-color);
+    color: var(--text-primary);
+}
+
 /* FULLSCREEN STYLES */
 .drum-machine-container:fullscreen {
     padding: 60px;

@@ -144,3 +144,5 @@ export const PRESETS = {
         muteState: INITIAL_MUTE_STATE
     }
 };
+
+export const MUSICAL_KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
