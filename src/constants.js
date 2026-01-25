@@ -1,20 +1,20 @@
-export const INITIAL_PATTERN = {
-    kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
-    snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-    hihat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    tom: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    bass: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]
-};
+export const INSTRUMENT_NAMES = ['kick', 'snare', 'hihat', 'tom', 'bass'];
 
 export const INITIAL_MUTE_STATE = {
     kick: false,
     snare: false,
     hihat: false,
     tom: false,
-    bass: false
+    bass: false,
 };
 
-export const INSTRUMENT_NAMES = ['kick', 'snare', 'hihat', 'tom', 'bass'];
+export const INITIAL_PATTERN = {
+    kick: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+    snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    hihat: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+    tom: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    bass: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+};
 
 export const PRESETS = {
     'Basic Rock': {
@@ -24,7 +24,7 @@ export const PRESETS = {
             snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
             hihat: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
             tom: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            bass: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            bass: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0],
         },
         params: {
             kick: { volume: 0, pitchDecay: 0.05, octaves: 10, decay: 0.4 },
@@ -33,6 +33,7 @@ export const PRESETS = {
             tom: { volume: -2, pitchDecay: 0.05, octaves: 4, decay: 0.4 },
             bass: { volume: -10, attack: 0.005, decay: 0.2, sustain: 0.4, filterFreq: 150 }
         },
+        bassChords: ['I', 'I', 'I', 'I', 'V', 'V', 'V', 'V', 'vi', 'vi', 'vi', 'vi', 'IV', 'IV', 'IV', 'IV'],
         muteState: INITIAL_MUTE_STATE
     },
     'Techno Drive': {
@@ -51,6 +52,7 @@ export const PRESETS = {
             tom: { volume: -2, pitchDecay: 0.05, octaves: 4, decay: 0.4 },
             bass: { volume: -10, attack: 0.005, decay: 0.2, sustain: 0.4, filterFreq: 150 }
         },
+        bassChords: ['I', 'I', 'I', 'I', 'vi', 'vi', 'vi', 'vi', 'IV', 'IV', 'IV', 'IV', 'V', 'V', 'V', 'V'],
         muteState: INITIAL_MUTE_STATE
     },
     'Hip Hop Vibe': {
@@ -69,6 +71,7 @@ export const PRESETS = {
             tom: { volume: -2, pitchDecay: 0.05, octaves: 4, decay: 0.4 },
             bass: { volume: -10, attack: 0.005, decay: 0.2, sustain: 0.4, filterFreq: 150 }
         },
+        bassChords: ['I', 'I', 'I', 'I', 'IV', 'IV', 'IV', 'IV', 'I', 'I', 'I', 'I', 'V', 'V', 'V', 'V'],
         muteState: INITIAL_MUTE_STATE
     },
     'Funky Break': {
@@ -87,6 +90,7 @@ export const PRESETS = {
             tom: { volume: -2, pitchDecay: 0.05, octaves: 4, decay: 0.4 },
             bass: { volume: -10, attack: 0.005, decay: 0.2, sustain: 0.4, filterFreq: 150 }
         },
+        bassChords: ['I', 'I', 'I', 'I', 'IV', 'IV', 'IV', 'IV', 'V', 'V', 'V', 'V', 'I', 'I', 'I', 'I'],
         muteState: INITIAL_MUTE_STATE
     },
     'Chicago Blues': {
@@ -105,6 +109,7 @@ export const PRESETS = {
             tom: { volume: -2, pitchDecay: 0.05, octaves: 4, decay: 0.4 },
             bass: { volume: -10, attack: 0.005, decay: 0.2, sustain: 0.4, filterFreq: 150 }
         },
+        bassChords: ['I', 'IV', 'I', 'I', 'IV', 'IV', 'I', 'I', 'V', 'IV', 'I', 'V', 'I', 'I', 'I', 'I'],
         muteState: INITIAL_MUTE_STATE
     },
     'Smooth Jazz': {
@@ -123,6 +128,7 @@ export const PRESETS = {
             tom: { volume: -2, pitchDecay: 0.05, octaves: 4, decay: 0.4 },
             bass: { volume: -10, attack: 0.005, decay: 0.2, sustain: 0.4, filterFreq: 150 }
         },
+        bassChords: ['ii', 'ii', 'V', 'V', 'I', 'I', 'vi', 'vi', 'ii', 'ii', 'V', 'V', 'I', 'I', 'vi', 'vi'],
         muteState: INITIAL_MUTE_STATE
     },
     'Latin Groove': {
@@ -141,8 +147,22 @@ export const PRESETS = {
             tom: { volume: -2, pitchDecay: 0.05, octaves: 4, decay: 0.4 },
             bass: { volume: -10, attack: 0.005, decay: 0.2, sustain: 0.4, filterFreq: 150 }
         },
+        bassChords: ['I', 'I', 'IV', 'IV', 'I', 'I', 'V', 'V', 'I', 'I', 'IV', 'IV', 'V', 'IV', 'I', 'I'],
         muteState: INITIAL_MUTE_STATE
     }
 };
 
 export const MUSICAL_KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+export const DIATONIC_CHORDS = ['Maj', 'Min', 'Min', 'Maj', 'Maj', 'Min', 'Dim'];
+
+export const CHORD_STRUCTURES = {
+    'Maj': [0, 4, 7],      // Root, Major Third, Perfect Fifth
+    'Min': [0, 3, 7],      // Root, Minor Third, Perfect Fifth
+    'Dim': [0, 3, 6],      // Root, Minor Third, Diminished Fifth
+    'Maj7': [0, 4, 7, 11],
+    'Min7': [0, 3, 7, 10],
+    'Dom7': [0, 4, 7, 10]
+};
+
+export const INITIAL_BASS_CHORDS = Array(16).fill('I');

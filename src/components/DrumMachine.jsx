@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { audio } from '../audio/AudioEngine';
-import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE } from '../constants';
+import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE, INITIAL_BASS_CHORDS } from '../constants';
 import Header from './Header';
 import SequencerGrid from './SequencerGrid';
 import PresetsPanel from './PresetsPanel';
@@ -24,15 +24,17 @@ const DrumMachine = () => {
     snare: -3,
     hihat: -10,
     tom: -2,
-    bass: -5
+    bass: -10
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentKey, setCurrentKey] = useState('C');
+  const [bassChords, setBassChords] = useState(INITIAL_BASS_CHORDS);
   const containerRef = useRef(null);
 
-  // Ref to access current values inside the Tone.js loop callback without closure staleness
+  // Ref to access current values inside the Tone.js loop callback
   const patternRef = useRef(pattern);
   const audioTracksRef = useRef(audioTracks);
+  const bassChordsRef = useRef(bassChords);
 
   useEffect(() => {
     patternRef.current = pattern;
@@ -41,6 +43,10 @@ const DrumMachine = () => {
   useEffect(() => {
     audioTracksRef.current = audioTracks;
   }, [audioTracks]);
+
+  useEffect(() => {
+    bassChordsRef.current = bassChords;
+  }, [bassChords]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -57,22 +63,24 @@ const DrumMachine = () => {
       setBpm(preset.bpm);
       audio.setBpm(preset.bpm);
 
-      // Load instrument parameters if they exist
       if (preset.params) {
         Object.keys(preset.params).forEach(inst => {
           audio.updateInstrumentParams(inst, preset.params[inst]);
         });
       }
 
+      if (preset.bassChords) {
+        setBassChords(preset.bassChords);
+      } else {
+        setBassChords(INITIAL_BASS_CHORDS);
+      }
 
-      // Load mute state if it exists
       if (preset.muteState) {
         setMuteState(preset.muteState);
         Object.keys(preset.muteState).forEach(inst => {
           audio.setMute(inst, preset.muteState[inst]);
         });
       } else {
-        // Default to unmuted if not present in preset
         setMuteState(INITIAL_MUTE_STATE);
         Object.keys(INITIAL_MUTE_STATE).forEach(inst => {
           audio.setMute(inst, false);
@@ -87,15 +95,12 @@ const DrumMachine = () => {
     const name = window.prompt("Enter a name for your preset:");
     if (!name) return;
 
-    if (PRESETS[name] || customPresets[name]) {
-      if (!window.confirm("A preset with this name already exists. Overwrite?")) return;
-    }
-
     const newPreset = {
       bpm: bpm,
-      pattern: JSON.parse(JSON.stringify(pattern)), // Deep copy
+      pattern: JSON.parse(JSON.stringify(pattern)),
       params: audio.getAllInstrumentParams(),
-      muteState: { ...muteState }
+      muteState: { ...muteState },
+      bassChords: [...bassChords]
     };
 
     setCustomPresets(prev => ({
@@ -107,16 +112,12 @@ const DrumMachine = () => {
 
   const handleDeletePreset = (name) => {
     if (!window.confirm(`Are you sure you want to delete the preset "${name}"?`)) return;
-
     setCustomPresets(prev => {
       const newPresets = { ...prev };
       delete newPresets[name];
       return newPresets;
     });
-
-    if (selectedPreset === name) {
-      setSelectedPreset(null);
-    }
+    if (selectedPreset === name) setSelectedPreset(null);
   };
 
   const togglePlay = async () => {
@@ -128,37 +129,29 @@ const DrumMachine = () => {
       await audio.initialize();
       audio.setBpm(bpm);
       audio.start((step, time) => {
-        // Update UI step
         setCurrentStep(step);
-
-        /* triggers */
         const currentPattern = patternRef.current;
+        const currentBassChords = bassChordsRef.current;
 
-        // 1. Play standard instruments
         INSTRUMENT_NAMES.forEach(inst => {
           if (currentPattern[inst][step]) {
-            audio.playInstrument(inst, time);
+            const extraData = inst === 'bass' ? { chord: currentBassChords[step] } : null;
+            audio.playInstrument(inst, time, extraData);
           }
         });
 
-        // 2. Play custom audio tracks at step 0
         if (step === 0) {
           audioTracksRef.current.forEach(track => {
-            if (track.url) {
-              audio.playCustomTrack(track.id, time);
-            }
+            if (track.url) audio.playCustomTrack(track.id, time);
           });
         }
 
-        // 3. Handle Arm/Record Logic
         setAudioTracks(prev => prev.map(track => {
           if (track.isArmed && step === 0) {
-            // START RECORDING
             audio.startRecording();
             return { ...track, isArmed: false, isRecording: true };
           }
           if (track.isRecording && step === 15) {
-            // STOP RECORDING
             const finalize = async (id) => {
               const url = await audio.stopRecording(id);
               setAudioTracks(current => current.map(t =>
@@ -183,34 +176,24 @@ const DrumMachine = () => {
   const toggleStep = (inst, stepIndex) => {
     const newRow = [...pattern[inst]];
     newRow[stepIndex] = newRow[stepIndex] ? 0 : 1;
-    setPattern({
-      ...pattern,
-      [inst]: newRow
-    });
+    setPattern({ ...pattern, [inst]: newRow });
   };
 
   const toggleMute = (id) => {
     const isMuted = !muteState[id];
     setMuteState(prev => ({ ...prev, [id]: isMuted }));
-
-    // Check if it's a drum instrument or an audio track
-    if (INSTRUMENT_NAMES.includes(id)) {
-      audio.setMute(id, isMuted);
-    } else {
-      audio.setTrackMute(id, isMuted);
-    }
+    if (INSTRUMENT_NAMES.includes(id)) audio.setMute(id, isMuted);
+    else audio.setTrackMute(id, isMuted);
   };
 
   const handleAddAudioTrack = () => {
-    const name = window.prompt("Enter track name (e.g., Guitar):", `Track ${audioTracks.length + 1}`) || `Track ${audioTracks.length + 1}`;
+    const name = window.prompt("Enter track name:", `Track ${audioTracks.length + 1}`) || `Track ${audioTracks.length + 1}`;
     const id = `track_${Date.now()}`;
     setAudioTracks(prev => [...prev, { id, name, isArmed: false, isRecording: false, url: null, volume: 0 }]);
   };
 
   const handleArmTrack = (id) => {
-    setAudioTracks(prev => prev.map(t =>
-      t.id === id ? { ...t, isArmed: !t.isArmed } : t
-    ));
+    setAudioTracks(prev => prev.map(t => t.id === id ? { ...t, isArmed: !t.isArmed } : t));
   };
 
   const handleRemoveTrack = (id) => {
@@ -219,9 +202,7 @@ const DrumMachine = () => {
   };
 
   const handleTrackVolumeChange = (id, volume) => {
-    setAudioTracks(prev => prev.map(t =>
-      t.id === id ? { ...t, volume: parseFloat(volume) } : t
-    ));
+    setAudioTracks(prev => prev.map(t => t.id === id ? { ...t, volume: parseFloat(volume) } : t));
     audio.setTrackVolume(id, volume);
   };
 
@@ -231,18 +212,33 @@ const DrumMachine = () => {
   };
 
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen().catch(err => {
-        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
-      });
-    } else {
-      document.exitFullscreen();
-    }
+    if (!document.fullscreenElement) containerRef.current.requestFullscreen();
+    else document.exitFullscreen();
   };
+
   const handleKeyChange = (e) => {
     const key = e.target.value;
     setCurrentKey(key);
     audio.setKey(key);
+  };
+
+  const handleBassChordChange = (stepIndex, newChord) => {
+    if (newChord === 'OFF') {
+      setPattern(prev => ({
+        ...prev,
+        bass: prev.bass.map((s, i) => i === stepIndex ? 0 : s)
+      }));
+    } else {
+      setPattern(prev => ({
+        ...prev,
+        bass: prev.bass.map((s, i) => i === stepIndex ? 1 : s)
+      }));
+      setBassChords(prev => {
+        const next = [...prev];
+        next[stepIndex] = newChord;
+        return next;
+      });
+    }
   };
 
   return (
@@ -258,7 +254,6 @@ const DrumMachine = () => {
           currentKey={currentKey}
           onKeyChange={handleKeyChange}
         />
-
         <SequencerGrid
           pattern={pattern}
           currentStep={currentStep}
@@ -274,9 +269,11 @@ const DrumMachine = () => {
           onTrackVolumeChange={handleTrackVolumeChange}
           instrumentVolumes={instrumentVolumes}
           onInstrumentVolumeChange={handleInstrumentVolumeChange}
+          bassChords={bassChords}
+          onBassChordChange={handleBassChordChange}
+          currentKey={currentKey}
         />
       </div>
-
       <PresetsPanel
         selectedPreset={selectedPreset}
         onLoadPreset={loadPreset}
@@ -284,7 +281,6 @@ const DrumMachine = () => {
         onSavePreset={handleSavePreset}
         onDeletePreset={handleDeletePreset}
       />
-
       <TuningModal
         instrument={tuningInstrument}
         onClose={() => setTuningInstrument(null)}

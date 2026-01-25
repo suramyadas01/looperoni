@@ -18,13 +18,29 @@ const SequencerGrid = ({
     onToggleAudioMute,
     onTrackVolumeChange,
     instrumentVolumes = {},
-    onInstrumentVolumeChange
+    onInstrumentVolumeChange,
+    bassChords = [],
+    onBassChordChange,
+    currentKey
 }) => {
+    const ROMAN_NUMERALS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii'];
+    const MUSICAL_KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const DIATONIC_CHORDS = ['Maj', 'Min', 'Min', 'Maj', 'Maj', 'Min', 'Dim'];
+
+    const getChordName = (roman) => {
+        const romanToDegree = { 'I': 0, 'ii': 1, 'iii': 2, 'IV': 3, 'V': 4, 'vi': 5, 'vii': 6 };
+        const degree = romanToDegree[roman] !== undefined ? romanToDegree[roman] : 0;
+        const scaleIntervals = [0, 2, 4, 5, 7, 9, 11];
+        const rootIndex = MUSICAL_KEYS.indexOf(currentKey);
+        const chordRootIndex = (rootIndex + scaleIntervals[degree]) % 12;
+        return `${MUSICAL_KEYS[chordRootIndex]} ${DIATONIC_CHORDS[degree]}`;
+    };
+
     return (
         <div className="sequencer-grid">
             {/* DRUM INSTRUMENT TRACKS */}
             {INSTRUMENT_NAMES.map((inst) => (
-                <div className="track" key={inst}>
+                <div className={`track ${inst === 'bass' ? 'bass-track' : 'drum-track'}`} key={inst}>
                     <div className="track-controls">
                         <input
                             type="checkbox"
@@ -43,15 +59,33 @@ const SequencerGrid = ({
                     </div>
 
                     <div className="steps">
-                        {pattern[inst].map((isActive, index) => (
-                            <button
-                                key={index}
-                                className={`step ${isActive ? 'active' : ''} ${currentStep === index ? 'playing' : ''}`}
-                                onClick={() => onToggleStep(inst, index)}
-                            >
-                                <div className="step-led"></div>
-                            </button>
-                        ))}
+                        {pattern[inst].map((isActive, index) => {
+                            if (inst === 'bass') {
+                                return (
+                                    <select
+                                        key={index}
+                                        className={`step bass-step ${isActive ? 'active' : ''} ${currentStep === index ? 'playing' : ''}`}
+                                        value={isActive ? (bassChords[index] || 'I') : 'OFF'}
+                                        onChange={(e) => onBassChordChange(index, e.target.value)}
+                                    >
+                                        <option value="OFF">OFF</option>
+                                        {ROMAN_NUMERALS.map(rn => (
+                                            <option key={rn} value={rn}>{getChordName(rn)}</option>
+                                        ))}
+                                    </select>
+                                );
+                            }
+
+                            return (
+                                <button
+                                    key={index}
+                                    className={`step ${isActive ? 'active' : ''} ${currentStep === index ? 'playing' : ''}`}
+                                    onClick={() => onToggleStep(inst, index)}
+                                >
+                                    <div className="step-led"></div>
+                                </button>
+                            );
+                        })}
                     </div>
 
                     <div className="track-mixer">
@@ -137,5 +171,3 @@ const SequencerGrid = ({
 };
 
 export default SequencerGrid;
-
-

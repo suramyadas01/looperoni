@@ -1,5 +1,5 @@
 import * as Tone from 'tone';
-import { INITIAL_MUTE_STATE } from '../constants';
+import { INITIAL_MUTE_STATE, MUSICAL_KEYS, DIATONIC_CHORDS, CHORD_STRUCTURES } from '../constants';
 
 class AudioEngine {
     constructor() {
@@ -45,7 +45,7 @@ class AudioEngine {
                 oscillator: { type: "sine" }
             }).toDestination(),
 
-            bass: new Tone.MonoSynth({
+            bass: new Tone.PolySynth(Tone.MonoSynth, {
                 oscillator: { type: "sawtooth" },
                 envelope: {
                     attack: 0.005,
@@ -68,6 +68,7 @@ class AudioEngine {
         this.instruments.snare.volume.value = -3;
         this.instruments.hihat.volume.value = -10;
         this.instruments.tom.volume.value = -2;
+        this.instruments.bass.volume.value = -10;
 
         this.isPlaying = false;
         this.currentStep = 0;
@@ -90,8 +91,6 @@ class AudioEngine {
         // Connect mic THROUGH recorder and waveform for analysis
         this.mic.connect(this.recorder);
         this.mic.connect(this.waveform);
-        // We don't connect mic to Destination by default to avoid feedback loops 
-        // unless explicitly requested (monitor mode)
     }
 
     async initialize() {
@@ -119,25 +118,11 @@ class AudioEngine {
     setKey(key) {
         this.currentKey = key;
     }
-    kitchen
 
     start(callback) {
         if (this.isPlaying) return;
 
-        // Use Tone.Transport to schedule the loop
         this.loop = new Tone.Sequence((time, step) => {
-            // Callback to UI to trigger visual updates
-            // We'll pass scheduling implementation details in a verify step if needed
-            // Actually, let's just trigger the callback which allows the UI to check what to play
-            // BUT for tight timing, the UI should pass the pattern to the audio engine.
-            // For simplicity/reactivity, we'll let existing pattern reference be used or pass it in.
-
-            // Let's change design slightly: Audio Engine expects "schedule" call with pattern
-            // Or we trigger a callback "onStep" where UI tells us what to play?
-            // Better: UI passes the pattern to the engine, or we assume a shared state.
-            // To keep it clean, let's use the callback to notify only step index, 
-            // but ideally the AUDIO handles the playing based on stored pattern.
-
             callback(step, time);
         }, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "16n").start(0);
 
@@ -158,13 +143,10 @@ class AudioEngine {
         this.currentStep = 0;
     }
 
-    playInstrument(name, time) {
+    playInstrument(name, time, extraData = null) {
         if (!this.instruments[name] || this.muted[name]) return;
 
         if (name === 'hihat') {
-            // vary release/decay for open/closed? 
-            // For now just one hihat sound
-            // MetalSynth expects (note, duration, time, velocity)
             this.instruments[name].triggerAttackRelease(200, "32n", time, 0.3);
         } else if (name === 'kick') {
             this.instruments[name].triggerAttackRelease("C1", "8n", time);
@@ -173,7 +155,23 @@ class AudioEngine {
         } else if (name === 'tom') {
             this.instruments[name].triggerAttackRelease("G2", "8n", time);
         } else if (name === 'bass') {
-            this.instruments[name].triggerAttackRelease(`${this.currentKey}1`, "8n", time);
+            const chord = extraData?.chord || 'I';
+            const romanToDegree = { 'I': 0, 'ii': 1, 'iii': 2, 'IV': 3, 'V': 4, 'vi': 5, 'vii': 6 };
+            const degree = romanToDegree[chord] !== undefined ? romanToDegree[chord] : 0;
+            const scaleIntervals = [0, 2, 4, 5, 7, 9, 11];
+            const rootIndex = MUSICAL_KEYS.indexOf(this.currentKey);
+
+            const chordRootIndex = (rootIndex + scaleIntervals[degree]) % 12;
+            const chordType = DIATONIC_CHORDS[degree];
+            const structure = CHORD_STRUCTURES[chordType];
+
+            const notes = structure.map(interval => {
+                const noteIndex = (chordRootIndex + interval) % 12;
+                const octave = chordRootIndex + interval >= 12 ? 2 : 1;
+                return `${MUSICAL_KEYS[noteIndex]}${octave}`;
+            });
+
+            this.instruments[name].triggerAttackRelease(notes, "8n", time);
         }
     }
 
@@ -190,13 +188,12 @@ class AudioEngine {
             const blob = await this.recorder.stop();
             const url = URL.createObjectURL(blob);
 
-            // Dispose old player if exists
             if (this.customTracks[trackId]) {
                 this.customTracks[trackId].player.dispose();
             }
 
             const player = new Tone.Player(url).toDestination();
-            player.loop = false; // We trigger it manually at step 0
+            player.loop = false;
 
             const recordedBpm = Tone.Transport.bpm.value;
             this.customTracks[trackId] = { player, recordedBpm };
@@ -208,7 +205,6 @@ class AudioEngine {
     playCustomTrack(trackId, time) {
         const track = this.customTracks[trackId];
         if (track && track.player.loaded && !this.muted[trackId]) {
-            // Adjust playback rate to match current transport BPM
             const currentBpm = Tone.Transport.bpm.value;
             track.player.playbackRate = currentBpm / track.recordedBpm;
             track.player.start(time);
@@ -251,10 +247,18 @@ class AudioEngine {
             if (params.harmonicity !== undefined) instrument.harmonicity = params.harmonicity;
             if (params.decay !== undefined && instrument.envelope) instrument.envelope.decay = params.decay;
         } else if (name === 'bass') {
-            if (params.attack !== undefined) instrument.envelope.attack = params.attack;
-            if (params.decay !== undefined) instrument.envelope.decay = params.decay;
-            if (params.sustain !== undefined) instrument.envelope.sustain = params.sustain;
-            if (params.filterFreq !== undefined) instrument.filterEnvelope.baseFrequency = params.filterFreq;
+            // For PolySynth with MonoSynth, we need to iterate over voices if we want to change params of existing voices,
+            // or just update the template for new voices.
+            instrument.set({
+                envelope: {
+                    attack: params.attack !== undefined ? params.attack : instrument.options.envelope.attack,
+                    decay: params.decay !== undefined ? params.decay : instrument.options.envelope.decay,
+                    sustain: params.sustain !== undefined ? params.sustain : instrument.options.envelope.sustain
+                },
+                filterEnvelope: {
+                    baseFrequency: params.filterFreq !== undefined ? params.filterFreq : instrument.options.filterEnvelope.baseFrequency
+                }
+            });
         }
     }
 
@@ -274,13 +278,13 @@ class AudioEngine {
             params.decay = inst.envelope.decay;
         } else if (name === 'hihat') {
             params.harmonicity = inst.harmonicity;
-            params.harmonicity = inst.harmonicity;
             params.decay = inst.envelope.decay;
         } else if (name === 'bass') {
-            params.attack = inst.envelope.attack;
-            params.decay = inst.envelope.decay;
-            params.sustain = inst.envelope.sustain;
-            params.filterFreq = inst.filterEnvelope.baseFrequency;
+            // Polysynth options access
+            params.attack = inst.options.envelope.attack;
+            params.decay = inst.options.envelope.decay;
+            params.sustain = inst.options.envelope.sustain;
+            params.filterFreq = inst.options.filterEnvelope.baseFrequency;
         }
         return params;
     }
