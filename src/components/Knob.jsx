@@ -61,6 +61,10 @@ const Knob = ({ min, max, value, onChange, size = 80, label, step = 1, unit = ''
 
     return (
         <div className="knob-container">
+            <div className="knob-info">
+                <div className="knob-label">{label}</div>
+                <div className="knob-value">{Math.round(value * 10) / 10}{unit}</div>
+            </div>
             <div
                 className={`knob-outer ${isDragging ? 'dragging' : ''}`}
                 style={{ width: size, height: size }}
@@ -73,7 +77,6 @@ const Knob = ({ min, max, value, onChange, size = 80, label, step = 1, unit = ''
                     <div className="knob-marker"></div>
                 </div>
 
-                {/* Optional: SVG ring for value indication */}
                 <svg className="knob-ring" width={size} height={size}>
                     <circle
                         cx={size / 2}
@@ -83,11 +86,8 @@ const Knob = ({ min, max, value, onChange, size = 80, label, step = 1, unit = ''
                         strokeWidth="4"
                         fill="none"
                     />
-                    {/* We could add a progress arc here but rotation is usually enough for MVP */}
                 </svg>
             </div>
-            <div className="knob-label">{label}</div>
-            <div className="knob-value">{Math.round(value * 100) / 100}{unit}</div>
         </div>
     );
 };

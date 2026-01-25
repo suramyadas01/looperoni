@@ -1,4 +1,5 @@
 import * as Tone from 'tone';
+import { INITIAL_MUTE_STATE } from '../constants';
 
 class AudioEngine {
     constructor() {
@@ -78,11 +79,29 @@ class AudioEngine {
             tom: false,
             bass: false
         };
+        this.currentKey = "C";
+
+        // Live Looping setup
+        this.mic = new Tone.UserMedia();
+        this.recorder = new Tone.Recorder();
+        this.waveform = new Tone.Waveform(1024);
+        this.customTracks = {}; // { trackId: { player, recordedBpm } }
+
+        // Connect mic THROUGH recorder and waveform for analysis
+        this.mic.connect(this.recorder);
+        this.mic.connect(this.waveform);
+        // We don't connect mic to Destination by default to avoid feedback loops 
+        // unless explicitly requested (monitor mode)
     }
 
     async initialize() {
         await Tone.start();
-        console.log("Audio Engine Initialized");
+        try {
+            await this.mic.open();
+            console.log("Audio Engine & Mic Initialized");
+        } catch (e) {
+            console.warn("Mic access denied or not available:", e);
+        }
     }
 
     setBpm(bpm) {
@@ -91,6 +110,10 @@ class AudioEngine {
 
     setMute(name, isMuted) {
         this.muted[name] = isMuted;
+    }
+
+    setTrackMute(id, isMuted) {
+        this.muted[id] = isMuted;
     }
 
     start(callback) {
@@ -145,8 +168,64 @@ class AudioEngine {
         } else if (name === 'tom') {
             this.instruments[name].triggerAttackRelease("G2", "8n", time);
         } else if (name === 'bass') {
-            this.instruments[name].triggerAttackRelease("A1", "8n", time);
+            this.instruments[name].triggerAttackRelease(`${this.currentKey}1`, "8n", time);
         }
+    }
+
+    // --- LOOP RECORDING LOGIC ---
+
+    async startRecording() {
+        if (this.recorder.state !== "started") {
+            this.recorder.start();
+        }
+    }
+
+    async stopRecording(trackId) {
+        if (this.recorder.state === "started") {
+            const blob = await this.recorder.stop();
+            const url = URL.createObjectURL(blob);
+
+            // Dispose old player if exists
+            if (this.customTracks[trackId]) {
+                this.customTracks[trackId].player.dispose();
+            }
+
+            const player = new Tone.Player(url).toDestination();
+            player.loop = false; // We trigger it manually at step 0
+
+            const recordedBpm = Tone.Transport.bpm.value;
+            this.customTracks[trackId] = { player, recordedBpm };
+
+            return url;
+        }
+    }
+
+    playCustomTrack(trackId, time) {
+        const track = this.customTracks[trackId];
+        if (track && track.player.loaded && !this.muted[trackId]) {
+            // Adjust playback rate to match current transport BPM
+            const currentBpm = Tone.Transport.bpm.value;
+            track.player.playbackRate = currentBpm / track.recordedBpm;
+            track.player.start(time);
+        }
+    }
+
+    deleteCustomTrack(trackId) {
+        if (this.customTracks[trackId]) {
+            this.customTracks[trackId].player.dispose();
+            delete this.customTracks[trackId];
+        }
+    }
+
+    setTrackVolume(trackId, volume) {
+        const track = this.customTracks[trackId];
+        if (track) {
+            track.player.volume.value = volume;
+        }
+    }
+
+    getWaveformData() {
+        return this.waveform.getValue();
     }
 
     updateInstrumentParams(name, params) {

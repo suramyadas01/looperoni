@@ -16,12 +16,28 @@ const DrumMachine = () => {
   const [tuningInstrument, setTuningInstrument] = useState(null);
   const [muteState, setMuteState] = useState(INITIAL_MUTE_STATE);
   const [customPresets, setCustomPresets] = useState({});
+  const [audioTracks, setAudioTracks] = useState([
+    { id: 'track_init', name: 'Audio 1', isArmed: false, isRecording: false, url: null, volume: 0 }
+  ]);
+  const [instrumentVolumes, setInstrumentVolumes] = useState({
+    kick: 0,
+    snare: -3,
+    hihat: -10,
+    tom: -2,
+    bass: -5
+  });
 
-  // Ref to access current pattern inside the Tone.js loop callback without closure staleness
+  // Ref to access current values inside the Tone.js loop callback without closure staleness
   const patternRef = useRef(pattern);
+  const audioTracksRef = useRef(audioTracks);
+
   useEffect(() => {
     patternRef.current = pattern;
   }, [pattern]);
+
+  useEffect(() => {
+    audioTracksRef.current = audioTracks;
+  }, [audioTracks]);
 
   const loadPreset = (name, isCustom = false) => {
     const preset = isCustom ? customPresets[name] : PRESETS[name];
@@ -106,11 +122,42 @@ const DrumMachine = () => {
 
         /* triggers */
         const currentPattern = patternRef.current;
+
+        // 1. Play standard instruments
         INSTRUMENT_NAMES.forEach(inst => {
           if (currentPattern[inst][step]) {
             audio.playInstrument(inst, time);
           }
         });
+
+        // 2. Play custom audio tracks at step 0
+        if (step === 0) {
+          audioTracksRef.current.forEach(track => {
+            if (track.url) {
+              audio.playCustomTrack(track.id, time);
+            }
+          });
+        }
+
+        // 3. Handle Arm/Record Logic
+        setAudioTracks(prev => prev.map(track => {
+          if (track.isArmed && step === 0) {
+            // START RECORDING
+            audio.startRecording();
+            return { ...track, isArmed: false, isRecording: true };
+          }
+          if (track.isRecording && step === 15) {
+            // STOP RECORDING
+            const finalize = async (id) => {
+              const url = await audio.stopRecording(id);
+              setAudioTracks(current => current.map(t =>
+                t.id === id ? { ...t, isRecording: false, url } : t
+              ));
+            };
+            finalize(track.id);
+          }
+          return track;
+        }));
       });
       setIsPlaying(true);
     }
@@ -131,10 +178,45 @@ const DrumMachine = () => {
     });
   };
 
-  const toggleMute = (inst) => {
-    const isMuted = !muteState[inst];
-    setMuteState(prev => ({ ...prev, [inst]: isMuted }));
-    audio.setMute(inst, isMuted);
+  const toggleMute = (id) => {
+    const isMuted = !muteState[id];
+    setMuteState(prev => ({ ...prev, [id]: isMuted }));
+
+    // Check if it's a drum instrument or an audio track
+    if (INSTRUMENT_NAMES.includes(id)) {
+      audio.setMute(id, isMuted);
+    } else {
+      audio.setTrackMute(id, isMuted);
+    }
+  };
+
+  const handleAddAudioTrack = () => {
+    const name = window.prompt("Enter track name (e.g., Guitar):", `Track ${audioTracks.length + 1}`) || `Track ${audioTracks.length + 1}`;
+    const id = `track_${Date.now()}`;
+    setAudioTracks(prev => [...prev, { id, name, isArmed: false, isRecording: false, url: null, volume: 0 }]);
+  };
+
+  const handleArmTrack = (id) => {
+    setAudioTracks(prev => prev.map(t =>
+      t.id === id ? { ...t, isArmed: !t.isArmed } : t
+    ));
+  };
+
+  const handleRemoveTrack = (id) => {
+    audio.deleteCustomTrack(id);
+    setAudioTracks(prev => prev.filter(t => t.id !== id));
+  };
+
+  const handleTrackVolumeChange = (id, volume) => {
+    setAudioTracks(prev => prev.map(t =>
+      t.id === id ? { ...t, volume: parseFloat(volume) } : t
+    ));
+    audio.setTrackVolume(id, volume);
+  };
+
+  const handleInstrumentVolumeChange = (inst, volume) => {
+    setInstrumentVolumes(prev => ({ ...prev, [inst]: parseFloat(volume) }));
+    audio.updateInstrumentParams(inst, { volume: parseFloat(volume) });
   };
 
   return (
@@ -154,6 +236,14 @@ const DrumMachine = () => {
           onInstrumentClick={(inst) => setTuningInstrument(inst)}
           muteState={muteState}
           onToggleMute={toggleMute}
+          audioTracks={audioTracks}
+          onAddTrack={handleAddAudioTrack}
+          onArmTrack={handleArmTrack}
+          onRemoveTrack={handleRemoveTrack}
+          onToggleAudioMute={toggleMute}
+          onTrackVolumeChange={handleTrackVolumeChange}
+          instrumentVolumes={instrumentVolumes}
+          onInstrumentVolumeChange={handleInstrumentVolumeChange}
         />
       </div>
 
