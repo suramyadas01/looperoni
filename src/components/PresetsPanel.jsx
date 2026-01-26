@@ -1,7 +1,8 @@
 import React from 'react';
+import { FaFileImport, FaFileExport } from 'react-icons/fa';
 import { PRESETS } from '../constants';
 
-const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePreset, onDeletePreset }) => {
+const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePreset, onDeletePreset, onImportPreset, onExportPreset }) => {
     return (
         <div className="presets-panel">
             <div className="panel-header">
@@ -52,6 +53,15 @@ const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePrese
                         ))}
                     </div>
                 )}
+            </div>
+
+            <div className="import-export-controls footer">
+                <button className="import-btn" onClick={onImportPreset}>
+                    <FaFileImport /> Import
+                </button>
+                <button className="export-btn" onClick={onExportPreset}>
+                    <FaFileExport /> Export
+                </button>
             </div>
         </div>
     );

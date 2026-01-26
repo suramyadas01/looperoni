@@ -1,6 +1,6 @@
-# 🥁 RhythmForge
+# 🥁 looperoni
 
-RhythmForge is a high-fidelity, web-based drum machine designed for producers, beat-makers, and anyone who loves sound design. It combines a classic 16-step sequencer with modern synthesis control and a persistent preset management system.
+looperoni is a high-fidelity, web-based drum machine designed for producers, beat-makers, and anyone who loves sound design. It combines a classic 16-step sequencer with modern synthesis control and a persistent preset management system.
 
 ## ✨ Key Features
 
@@ -26,7 +26,7 @@ Get the studio running on your local machine in seconds:
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/rhythmforge.git
+   git clone https://github.com/your-username/looperoni.git
    ```
 2. **Install dependencies**:
    ```bash

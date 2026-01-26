@@ -14,7 +14,7 @@ const Header = ({
 }) => {
     return (
         <header className="header">
-            <h1 style={{ marginRight: '20px' }}>RHYTHM<span className="accent">FORGE</span></h1>
+            <h1 style={{ marginRight: '20px' }}>looper<span className="accent">oni</span></h1>
             <div className="controls">
                 <button
                     className={`play-btn ${isPlaying ? 'active' : ''}`}

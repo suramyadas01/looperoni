@@ -19,7 +19,7 @@
 }
 
 .knob-outer:hover {
-    box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+    box-shadow: 0 0 10px rgba(255, 107, 0, 0.3);
     border-color: var(--accent-primary);
 }
 

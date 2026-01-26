@@ -174,7 +174,7 @@ const TuningModal = ({ instrument, onClose }) => {
           border-radius: 12px;
           min-width: 300px; /* flexible width */
           max-width: 500px;
-          box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+          box-shadow: 0 0 30px rgba(255, 107, 0, 0.3);
           animation: modalPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         

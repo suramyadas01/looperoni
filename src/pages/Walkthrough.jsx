@@ -5,7 +5,7 @@ const Walkthrough = () => {
     return (
         <div className="walkthrough-container">
             <header className="docs-header">
-                <h1>RhythmForge User Manual</h1>
+                <h1>looperoni User Manual</h1>
                 <p>Master your beat-making workflow.</p>
             </header>
 

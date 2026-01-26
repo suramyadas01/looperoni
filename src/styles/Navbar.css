@@ -21,6 +21,10 @@
     margin-right: 10px;
 }
 
+.nav-brand .accent {
+    color: var(--accent-primary);
+}
+
 .nav-links {
     display: flex;
     gap: 30px;
@@ -54,4 +58,83 @@
     height: 2px;
     background: var(--accent-primary);
     box-shadow: var(--glow-primary);
+}
+
+/* Auth styles */
+.nav-auth {
+    display: flex;
+    align-items: center;
+}
+
+.nav-loading {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.nav-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.nav-user:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--surface-highlight);
+}
+
+.nav-user.active {
+    border-color: var(--accent-primary);
+    background: rgba(255, 107, 0, 0.08);
+}
+
+.user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--bg-color);
+}
+
+.user-email {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nav-user:hover .user-email,
+.nav-user.active .user-email {
+    color: var(--text-primary);
+}
+
+.nav-login-btn {
+    padding: 8px 20px;
+    background: transparent;
+    border: 1px solid var(--accent-primary);
+    color: var(--accent-primary);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+}
+
+.nav-login-btn:hover {
+    background: var(--accent-primary);
+    color: var(--bg-color);
+    box-shadow: 0 0 15px rgba(255, 107, 0, 0.4);
 }

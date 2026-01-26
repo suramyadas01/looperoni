@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { audio } from '../audio/AudioEngine';
 import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE, INITIAL_BASS_CHORDS } from '../constants';
 import { transposeChordProgression } from '../utils/chordTransposer';
+import { useAuth } from '../context/AuthContext';
+import { presetService } from '../lib/presetService';
 import Header from './Header';
 import SequencerGrid from './SequencerGrid';
 import PresetsPanel from './PresetsPanel';
@@ -9,6 +11,7 @@ import TuningModal from './TuningModal';
 import '../styles/DrumMachine.css';
 
 const DrumMachine = () => {
+  const { user } = useAuth();
   const [isPlaying, setIsPlaying] = useState(false);
   const [bpm, setBpm] = useState(120);
   const [currentStep, setCurrentStep] = useState(0);
@@ -17,6 +20,7 @@ const DrumMachine = () => {
   const [tuningInstrument, setTuningInstrument] = useState(null);
   const [muteState, setMuteState] = useState(INITIAL_MUTE_STATE);
   const [customPresets, setCustomPresets] = useState({});
+  const [presetsLoading, setPresetsLoading] = useState(true);
   const [audioTracks, setAudioTracks] = useState([
     { id: 'track_init', name: 'Audio 1', isArmed: false, isRecording: false, url: null, volume: 0 }
   ]);
@@ -57,6 +61,27 @@ const DrumMachine = () => {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
+  // Load user presets from Supabase
+  useEffect(() => {
+    const loadUserPresets = async () => {
+      if (!user) {
+        setPresetsLoading(false);
+        return;
+      }
+
+      try {
+        const presets = await presetService.fetchUserPresets(user.id);
+        setCustomPresets(presets);
+      } catch (error) {
+        console.error('Failed to load presets:', error);
+      } finally {
+        setPresetsLoading(false);
+      }
+    };
+
+    loadUserPresets();
+  }, [user]);
+
   const loadPreset = (name, isCustom = false) => {
     const preset = isCustom ? customPresets[name] : PRESETS[name];
     if (preset) {
@@ -92,7 +117,7 @@ const DrumMachine = () => {
     }
   };
 
-  const handleSavePreset = () => {
+  const handleSavePreset = async () => {
     const name = window.prompt("Enter a name for your preset:");
     if (!name) return;
 
@@ -104,22 +129,148 @@ const DrumMachine = () => {
       bassChords: [...bassChords]
     };
 
+    // Update local state immediately for responsiveness
     setCustomPresets(prev => ({
       ...prev,
       [name]: newPreset
     }));
     setSelectedPreset(name);
+
+    // Save to Supabase
+    if (user) {
+      try {
+        await presetService.savePreset(user.id, name, newPreset);
+      } catch (error) {
+        console.error('Failed to save preset to cloud:', error);
+        alert('Preset saved locally but failed to sync to cloud.');
+      }
+    }
   };
 
-  const handleDeletePreset = (name) => {
+  const handleDeletePreset = async (name) => {
     if (!window.confirm(`Are you sure you want to delete the preset "${name}"?`)) return;
+
+    const presetToDelete = customPresets[name];
+
+    // Update local state immediately
     setCustomPresets(prev => {
       const newPresets = { ...prev };
       delete newPresets[name];
       return newPresets;
     });
     if (selectedPreset === name) setSelectedPreset(null);
+
+    // Delete from Supabase
+    if (user && presetToDelete?._id) {
+      try {
+        await presetService.deletePreset(presetToDelete._id);
+      } catch (error) {
+        console.error('Failed to delete preset from cloud:', error);
+      }
+    }
   };
+
+  const handleImportPreset = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.rfpreset';
+
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const preset = JSON.parse(text);
+
+        // Validate preset structure
+        if (!preset.version || !preset.pattern) {
+          alert('Invalid preset file format');
+          return;
+        }
+
+        // Add the preset to custom presets (loop library)
+        const presetName = preset.name || file.name.replace('.rfpreset', '');
+        const newPreset = {
+          bpm: preset.bpm,
+          pattern: preset.pattern,
+          params: preset.params || {},
+          muteState: preset.muteState || INITIAL_MUTE_STATE,
+          bassChords: preset.bassChords || INITIAL_BASS_CHORDS
+        };
+
+        setCustomPresets(prev => ({
+          ...prev,
+          [presetName]: newPreset
+        }));
+
+        // Save to Supabase
+        if (user) {
+          try {
+            await presetService.savePreset(user.id, presetName, newPreset);
+          } catch (error) {
+            console.error('Failed to sync imported preset to cloud:', error);
+          }
+        }
+
+        // Also load the preset immediately
+        setPattern(preset.pattern);
+        setBpm(preset.bpm);
+        audio.setBpm(preset.bpm);
+
+        if (preset.params) {
+          Object.keys(preset.params).forEach(inst => {
+            audio.updateInstrumentParams(inst, preset.params[inst]);
+          });
+        }
+
+        if (preset.bassChords) {
+          setBassChords(preset.bassChords);
+        }
+
+        if (preset.muteState) {
+          setMuteState(preset.muteState);
+          Object.keys(preset.muteState).forEach(inst => {
+            audio.setMute(inst, preset.muteState[inst]);
+          });
+        }
+
+        setSelectedPreset(presetName);
+        alert(`Preset "${presetName}" imported and added to Loop Library!`);
+      } catch (error) {
+        alert('Error loading preset: ' + error.message);
+      }
+    };
+
+    input.click();
+  };
+
+  const handleExportPreset = () => {
+    const name = window.prompt("Enter a name for this preset:", "My Preset");
+    if (!name) return;
+
+    const preset = {
+      version: "1.0",
+      name: name,
+      bpm: bpm,
+      pattern: JSON.parse(JSON.stringify(pattern)),
+      params: audio.getAllInstrumentParams(),
+      bassChords: [...bassChords],
+      muteState: { ...muteState }
+    };
+
+    // Create blob and download
+    const blob = new Blob([JSON.stringify(preset, null, 2)], {
+      type: 'application/json'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${name}.rfpreset`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
 
   const togglePlay = async () => {
     if (isPlaying) {
@@ -287,6 +438,8 @@ const DrumMachine = () => {
         customPresets={customPresets}
         onSavePreset={handleSavePreset}
         onDeletePreset={handleDeletePreset}
+        onImportPreset={handleImportPreset}
+        onExportPreset={handleExportPreset}
       />
       <TuningModal
         instrument={tuningInstrument}
