@@ -17,9 +17,10 @@ const Footer = () => {
 
                 <nav className="footer-links">
                     {user && <Link to="/profile">My Account</Link>}
-                    <Link to="/privacy">Privacy Policy</Link>
-                    <Link to="/terms">Terms of Service</Link>
+                    <a href="https://looperoni.com/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                    <a href="https://looperoni.com/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
                     <Link to="/feedback">Feedback</Link>
+                    <a href="https://looperoni.com/help.html" target="_blank" rel="noopener noreferrer">Help</a>
                 </nav>
 
                 <div className="footer-copyright">
