@@ -1,0 +1,18 @@
+{
+  "name": "Looperoni Studio",
+  "short_name": "Looperoni",
+  "description": "Create professional beats with the looperoni drum machine",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "theme_color": "#ff6b00",
+  "background_color": "#0a0a0a",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/"
+}

@@ -118,6 +118,12 @@ const DrumMachine = () => {
   };
 
   const handleSavePreset = async () => {
+    // Check if user is authenticated
+    if (!user) {
+      window.location.href = '/signup?action=save';
+      return;
+    }
+
     const name = window.prompt("Enter a name for your preset:");
     if (!name) return;
 
@@ -137,13 +143,11 @@ const DrumMachine = () => {
     setSelectedPreset(name);
 
     // Save to Supabase
-    if (user) {
-      try {
-        await presetService.savePreset(user.id, name, newPreset);
-      } catch (error) {
-        console.error('Failed to save preset to cloud:', error);
-        alert('Preset saved locally but failed to sync to cloud.');
-      }
+    try {
+      await presetService.savePreset(user.id, name, newPreset);
+    } catch (error) {
+      console.error('Failed to save preset to cloud:', error);
+      alert('Failed to save preset. Please try again.');
     }
   };
 
@@ -171,6 +175,12 @@ const DrumMachine = () => {
   };
 
   const handleImportPreset = () => {
+    // Check if user is authenticated
+    if (!user) {
+      window.location.href = '/signup?action=import';
+      return;
+    }
+
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.rfpreset';
@@ -205,12 +215,11 @@ const DrumMachine = () => {
         }));
 
         // Save to Supabase
-        if (user) {
-          try {
-            await presetService.savePreset(user.id, presetName, newPreset);
-          } catch (error) {
-            console.error('Failed to sync imported preset to cloud:', error);
-          }
+        try {
+          await presetService.savePreset(user.id, presetName, newPreset);
+        } catch (error) {
+          console.error('Failed to sync imported preset to cloud:', error);
+          alert('Failed to save imported preset to cloud. Please try again.');
         }
 
         // Also load the preset immediately
@@ -246,6 +255,12 @@ const DrumMachine = () => {
   };
 
   const handleExportPreset = () => {
+    // Check if user is authenticated
+    if (!user) {
+      window.location.href = '/signup?action=export';
+      return;
+    }
+
     const name = window.prompt("Enter a name for this preset:", "My Preset");
     if (!name) return;
 
