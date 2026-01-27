@@ -68,3 +68,17 @@ button {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-primary);
 }
+
+/* Mobile optimizations */
+@media (max-width: 767px) {
+  html {
+    overflow-y: auto;
+  }
+
+  body {
+    display: block;
+    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
+  }
+}

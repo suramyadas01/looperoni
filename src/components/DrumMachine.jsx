@@ -34,6 +34,8 @@ const DrumMachine = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentKey, setCurrentKey] = useState('C');
   const [bassChords, setBassChords] = useState(INITIAL_BASS_CHORDS);
+  const [metronomeEnabled, setMetronomeEnabled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const containerRef = useRef(null);
 
   // Ref to access current values inside the Tone.js loop callback
@@ -300,6 +302,9 @@ const DrumMachine = () => {
         const currentPattern = patternRef.current;
         const currentBassChords = bassChordsRef.current;
 
+        // Play metronome click
+        audio.playMetronome(step, time);
+
         INSTRUMENT_NAMES.forEach(inst => {
           if (currentPattern[inst][step]) {
             const extraData = inst === 'bass' ? { chord: currentBassChords[step] } : null;
@@ -414,8 +419,23 @@ const DrumMachine = () => {
     }
   };
 
+  const handleClearSequence = () => {
+    setPattern(INITIAL_PATTERN);
+    setBassChords(INITIAL_BASS_CHORDS);
+  };
+
+  const toggleMetronome = () => {
+    const newState = !metronomeEnabled;
+    setMetronomeEnabled(newState);
+    audio.setMetronome(newState);
+  };
+
+  const toggleMobileMenu = () => {
+    setMobileMenuOpen(prev => !prev);
+  };
+
   return (
-    <div className="app-layout">
+    <div className={`app-layout ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
       <div className="drum-machine-container" ref={containerRef}>
         <Header
           isPlaying={isPlaying}
@@ -426,6 +446,11 @@ const DrumMachine = () => {
           onToggleFullscreen={toggleFullscreen}
           currentKey={currentKey}
           onKeyChange={handleKeyChange}
+          onClearSequence={handleClearSequence}
+          metronomeEnabled={metronomeEnabled}
+          onToggleMetronome={toggleMetronome}
+          mobileMenuOpen={mobileMenuOpen}
+          onToggleMobileMenu={toggleMobileMenu}
         />
         <SequencerGrid
           pattern={pattern}
@@ -446,20 +471,24 @@ const DrumMachine = () => {
           onBassChordChange={handleBassChordChange}
           currentKey={currentKey}
         />
+        <TuningModal
+          instrument={tuningInstrument}
+          onClose={() => setTuningInstrument(null)}
+        />
       </div>
-      <PresetsPanel
-        selectedPreset={selectedPreset}
-        onLoadPreset={loadPreset}
-        customPresets={customPresets}
-        onSavePreset={handleSavePreset}
-        onDeletePreset={handleDeletePreset}
-        onImportPreset={handleImportPreset}
-        onExportPreset={handleExportPreset}
-      />
-      <TuningModal
-        instrument={tuningInstrument}
-        onClose={() => setTuningInstrument(null)}
-      />
+      <div className={`presets-panel-wrapper ${mobileMenuOpen ? 'open' : ''}`}>
+        <div className="mobile-overlay" onClick={toggleMobileMenu}></div>
+        <PresetsPanel
+          selectedPreset={selectedPreset}
+          onLoadPreset={loadPreset}
+          customPresets={customPresets}
+          onSavePreset={handleSavePreset}
+          onDeletePreset={handleDeletePreset}
+          onImportPreset={handleImportPreset}
+          onExportPreset={handleExportPreset}
+          onClose={toggleMobileMenu}
+        />
+      </div>
     </div>
   );
 };

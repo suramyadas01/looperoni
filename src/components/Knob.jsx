@@ -10,46 +10,57 @@ const Knob = ({ min, max, value, onChange, size = 80, label, step = 1, unit = ''
     const rotation = -135 + (percent * 270);
 
     useEffect(() => {
-        const handleMouseMove = (e) => {
-            if (!isDragging) return;
-            e.preventDefault();
-
-            const deltaY = startY.current - e.clientY;
-            // Sensitivity: 100px drag = full range ? 
-            // Let's make it so 200px covers the full range roughly
+        const handleMove = (clientY) => {
+            const deltaY = startY.current - clientY;
             const range = max - min;
             const change = (deltaY / 200) * range;
 
             let newValue = startValue.current + change;
 
-            // Clap to step
             if (step) {
                 newValue = Math.round(newValue / step) * step;
             }
 
-            // Clamp min/max
             newValue = Math.min(Math.max(newValue, min), max);
 
-            // Avoid excessive updates if value hasn't effectively changed due to step
             if (newValue !== value) {
                 onChange(newValue);
             }
         };
 
-        const handleMouseUp = () => {
+        const handleMouseMove = (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            handleMove(e.clientY);
+        };
+
+        const handleTouchMove = (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            if (touch) {
+                handleMove(touch.clientY);
+            }
+        };
+
+        const handleEnd = () => {
             setIsDragging(false);
             document.body.style.cursor = 'default';
         };
 
         if (isDragging) {
             window.addEventListener('mousemove', handleMouseMove);
-            window.addEventListener('mouseup', handleMouseUp);
+            window.addEventListener('mouseup', handleEnd);
+            window.addEventListener('touchmove', handleTouchMove, { passive: false });
+            window.addEventListener('touchend', handleEnd);
             document.body.style.cursor = 'grabbing';
         }
 
         return () => {
             window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
+            window.removeEventListener('mouseup', handleEnd);
+            window.removeEventListener('touchmove', handleTouchMove);
+            window.removeEventListener('touchend', handleEnd);
         };
     }, [isDragging, max, min, step, value, onChange]);
 
@@ -57,6 +68,15 @@ const Knob = ({ min, max, value, onChange, size = 80, label, step = 1, unit = ''
         setIsDragging(true);
         startY.current = e.clientY;
         startValue.current = value;
+    };
+
+    const handleTouchStart = (e) => {
+        const touch = e.touches[0];
+        if (touch) {
+            setIsDragging(true);
+            startY.current = touch.clientY;
+            startValue.current = value;
+        }
     };
 
     return (
@@ -69,6 +89,7 @@ const Knob = ({ min, max, value, onChange, size = 80, label, step = 1, unit = ''
                 className={`knob-outer ${isDragging ? 'dragging' : ''}`}
                 style={{ width: size, height: size }}
                 onMouseDown={handleMouseDown}
+                onTouchStart={handleTouchStart}
             >
                 <div
                     className="knob-inner"

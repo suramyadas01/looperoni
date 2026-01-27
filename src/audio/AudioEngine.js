@@ -91,6 +91,19 @@ class AudioEngine {
         // Connect mic THROUGH recorder and waveform for analysis
         this.mic.connect(this.recorder);
         this.mic.connect(this.waveform);
+
+        // Metronome setup
+        this.metronome = new Tone.MembraneSynth({
+            pitchDecay: 0.008,
+            octaves: 10,
+            envelope: {
+                attack: 0.001,
+                decay: 0.3,
+                sustain: 0
+            }
+        }).toDestination();
+        this.metronome.volume.value = -8;
+        this.metronomeEnabled = false;
     }
 
     async initialize() {
@@ -117,6 +130,20 @@ class AudioEngine {
 
     setKey(key) {
         this.currentKey = key;
+    }
+
+    setMetronome(enabled) {
+        this.metronomeEnabled = enabled;
+    }
+
+    playMetronome(step, time) {
+        if (!this.metronomeEnabled) return;
+        // Play on beats 1, 2, 3, 4 (steps 0, 4, 8, 12)
+        if (step % 4 === 0) {
+            // Accent on beat 1 (step 0)
+            const pitch = step === 0 ? "C5" : "C4";
+            this.metronome.triggerAttackRelease(pitch, "32n", time);
+        }
     }
 
     start(callback) {
