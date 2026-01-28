@@ -69,6 +69,36 @@ const DrumMachine = () => {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
+  // Keyboard shortcuts for toggling tracks (1-5)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Ignore if user is typing in an input/textarea
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+        return;
+      }
+
+      // Map number keys 1-5 to instrument indices
+      const keyToInstrument = {
+        '1': 'kick',
+        '2': 'snare',
+        '3': 'hihat',
+        '4': 'tom',
+        '5': 'bass'
+      };
+
+      const instrument = keyToInstrument[e.key];
+      if (instrument) {
+        e.preventDefault(); // Prevent default browser behavior
+        const isMuted = !muteState[instrument];
+        setMuteState(prev => ({ ...prev, [instrument]: isMuted }));
+        if (INSTRUMENT_NAMES.includes(instrument)) audio.setMute(instrument, isMuted);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [muteState]);
+
   // Load user presets from Supabase
   useEffect(() => {
     const loadUserPresets = async () => {
