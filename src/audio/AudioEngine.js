@@ -102,7 +102,7 @@ class AudioEngine {
                 sustain: 0
             }
         }).toDestination();
-        this.metronome.volume.value = -8;
+        this.metronome.volume.value = -18;
         this.metronomeEnabled = false;
     }
 
