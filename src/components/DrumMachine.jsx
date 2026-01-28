@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { audio } from '../audio/AudioEngine';
-import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE, INITIAL_BASS_CHORDS } from '../constants';
+import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE, INITIAL_BASS_CHORDS, USER_TIER_LIMITS } from '../constants';
 import { transposeChordProgression } from '../utils/chordTransposer';
 import { useAuth } from '../context/AuthContext';
 import { presetService } from '../lib/presetService';
@@ -8,6 +8,8 @@ import Header from './Header';
 import SequencerGrid from './SequencerGrid';
 import PresetsPanel from './PresetsPanel';
 import TuningModal from './TuningModal';
+import SavePresetModal from './SavePresetModal';
+import Modal from './Modal';
 import '../styles/DrumMachine.css';
 
 const DrumMachine = () => {
@@ -21,6 +23,7 @@ const DrumMachine = () => {
   const [muteState, setMuteState] = useState(INITIAL_MUTE_STATE);
   const [customPresets, setCustomPresets] = useState({});
   const [presetsLoading, setPresetsLoading] = useState(true);
+  const [presetLimitInfo, setPresetLimitInfo] = useState({ count: 0, max: USER_TIER_LIMITS.FREE.MAX_PRESETS });
   const [audioTracks, setAudioTracks] = useState([
     { id: 'track_init', name: 'Audio 1', isArmed: false, isRecording: false, url: null, volume: 0 }
   ]);
@@ -36,6 +39,9 @@ const DrumMachine = () => {
   const [bassChords, setBassChords] = useState(INITIAL_BASS_CHORDS);
   const [metronomeEnabled, setMetronomeEnabled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [modal, setModal] = useState({ isOpen: false, type: 'alert', title: '', message: '', onConfirm: null, danger: false });
+  const [promptModal, setPromptModal] = useState({ isOpen: false, title: '', placeholder: '', value: '', onConfirm: null });
   const containerRef = useRef(null);
 
   // Ref to access current values inside the Tone.js loop callback
@@ -74,6 +80,13 @@ const DrumMachine = () => {
       try {
         const presets = await presetService.fetchUserPresets(user.id);
         setCustomPresets(presets);
+
+        // Load preset count for limit display
+        const count = await presetService.getPresetCount(user.id);
+        setPresetLimitInfo({
+          count: count,
+          max: USER_TIER_LIMITS.FREE.MAX_PRESETS
+        });
       } catch (error) {
         console.error('Failed to load presets:', error);
       } finally {
@@ -119,14 +132,18 @@ const DrumMachine = () => {
     }
   };
 
-  const handleSavePreset = async () => {
+  const handleSavePreset = () => {
     // Check if user is authenticated
     if (!user) {
       window.location.href = '/signup?action=save';
       return;
     }
 
-    const name = window.prompt("Enter a name for your preset:");
+    // Open the modal
+    setSaveModalOpen(true);
+  };
+
+  const handleSavePresetConfirm = async (name) => {
     if (!name) return;
 
     const newPreset = {
@@ -138,42 +155,90 @@ const DrumMachine = () => {
     };
 
     // Update local state immediately for responsiveness
+    const isOverwrite = !!customPresets[name];
     setCustomPresets(prev => ({
       ...prev,
       [name]: newPreset
     }));
     setSelectedPreset(name);
 
+    // Update count if new preset
+    if (!isOverwrite) {
+      setPresetLimitInfo(prev => ({ ...prev, count: prev.count + 1 }));
+    }
+
+    // Close modal
+    setSaveModalOpen(false);
+
     // Save to Supabase
     try {
       await presetService.savePreset(user.id, name, newPreset);
     } catch (error) {
       console.error('Failed to save preset to cloud:', error);
-      alert('Failed to save preset. Please try again.');
+
+      // Revert optimistic update
+      if (!isOverwrite) {
+        setCustomPresets(prev => {
+          const newPresets = { ...prev };
+          delete newPresets[name];
+          return newPresets;
+        });
+        setPresetLimitInfo(prev => ({ ...prev, count: prev.count - 1 }));
+      }
+
+      // Show user-friendly error
+      if (error.code === 'limit_reached') {
+        setModal({
+          isOpen: true,
+          type: 'alert',
+          title: 'Preset Limit Reached',
+          message: `You've reached the limit of ${error.metadata.maxAllowed} presets. Please delete an existing preset first.`,
+          onConfirm: () => setModal({ ...modal, isOpen: false })
+        });
+      } else {
+        setModal({
+          isOpen: true,
+          type: 'alert',
+          title: 'Save Error',
+          message: 'Failed to save preset. Please try again.',
+          onConfirm: () => setModal({ ...modal, isOpen: false })
+        });
+      }
     }
   };
 
-  const handleDeletePreset = async (name) => {
-    if (!window.confirm(`Are you sure you want to delete the preset "${name}"?`)) return;
+  const handleDeletePreset = (name) => {
+    setModal({
+      isOpen: true,
+      type: 'confirm',
+      title: 'Delete Preset',
+      message: `Are you sure you want to delete the preset "${name}"?`,
+      danger: true,
+      onConfirm: async () => {
+        const presetToDelete = customPresets[name];
 
-    const presetToDelete = customPresets[name];
+        // Update local state immediately
+        setCustomPresets(prev => {
+          const newPresets = { ...prev };
+          delete newPresets[name];
+          return newPresets;
+        });
+        if (selectedPreset === name) setSelectedPreset(null);
 
-    // Update local state immediately
-    setCustomPresets(prev => {
-      const newPresets = { ...prev };
-      delete newPresets[name];
-      return newPresets;
-    });
-    if (selectedPreset === name) setSelectedPreset(null);
+        // Delete from Supabase
+        if (user && presetToDelete?._id) {
+          try {
+            await presetService.deletePreset(presetToDelete._id);
+            // Decrement count after successful delete
+            setPresetLimitInfo(prev => ({ ...prev, count: Math.max(0, prev.count - 1) }));
+          } catch (error) {
+            console.error('Failed to delete preset from cloud:', error);
+          }
+        }
 
-    // Delete from Supabase
-    if (user && presetToDelete?._id) {
-      try {
-        await presetService.deletePreset(presetToDelete._id);
-      } catch (error) {
-        console.error('Failed to delete preset from cloud:', error);
+        setModal({ ...modal, isOpen: false });
       }
-    }
+    });
   };
 
   const handleImportPreset = () => {
@@ -197,12 +262,34 @@ const DrumMachine = () => {
 
         // Validate preset structure
         if (!preset.version || !preset.pattern) {
-          alert('Invalid preset file format');
+          setModal({
+            isOpen: true,
+            type: 'alert',
+            title: 'Invalid Preset File',
+            message: 'The selected file is not a valid preset file format.',
+            onConfirm: () => setModal({ ...modal, isOpen: false })
+          });
+          return;
+        }
+
+        // Check preset limit before importing
+        const currentCount = Object.keys(customPresets).length;
+        const maxPresets = USER_TIER_LIMITS.FREE.MAX_PRESETS;
+        const presetName = preset.name || file.name.replace('.rfpreset', '');
+        const isOverwrite = !!customPresets[presetName];
+
+        if (currentCount >= maxPresets && !isOverwrite) {
+          setModal({
+            isOpen: true,
+            type: 'alert',
+            title: 'Preset Limit Reached',
+            message: `You've reached the limit of ${maxPresets} presets.\n\nDelete an existing preset first, or import with the name of a preset you want to overwrite.`,
+            onConfirm: () => setModal({ ...modal, isOpen: false })
+          });
           return;
         }
 
         // Add the preset to custom presets (loop library)
-        const presetName = preset.name || file.name.replace('.rfpreset', '');
         const newPreset = {
           bpm: preset.bpm,
           pattern: preset.pattern,
@@ -216,12 +303,35 @@ const DrumMachine = () => {
           [presetName]: newPreset
         }));
 
+        // Update count if new preset
+        if (!isOverwrite) {
+          setPresetLimitInfo(prev => ({ ...prev, count: prev.count + 1 }));
+        }
+
         // Save to Supabase
         try {
           await presetService.savePreset(user.id, presetName, newPreset);
         } catch (error) {
           console.error('Failed to sync imported preset to cloud:', error);
-          alert('Failed to save imported preset to cloud. Please try again.');
+
+          // Revert optimistic update on error
+          if (!isOverwrite) {
+            setCustomPresets(prev => {
+              const newPresets = { ...prev };
+              delete newPresets[presetName];
+              return newPresets;
+            });
+            setPresetLimitInfo(prev => ({ ...prev, count: prev.count - 1 }));
+          }
+
+          setModal({
+            isOpen: true,
+            type: 'alert',
+            title: 'Import Error',
+            message: 'Failed to save imported preset to cloud. Please try again.',
+            onConfirm: () => setModal({ ...modal, isOpen: false })
+          });
+          return;
         }
 
         // Also load the preset immediately
@@ -247,9 +357,21 @@ const DrumMachine = () => {
         }
 
         setSelectedPreset(presetName);
-        alert(`Preset "${presetName}" imported and added to Loop Library!`);
+        setModal({
+          isOpen: true,
+          type: 'alert',
+          title: 'Import Successful',
+          message: `Preset "${presetName}" imported and added to Loop Library!`,
+          onConfirm: () => setModal({ ...modal, isOpen: false })
+        });
       } catch (error) {
-        alert('Error loading preset: ' + error.message);
+        setModal({
+          isOpen: true,
+          type: 'alert',
+          title: 'Import Error',
+          message: 'Error loading preset: ' + error.message,
+          onConfirm: () => setModal({ ...modal, isOpen: false })
+        });
       }
     };
 
@@ -263,29 +385,50 @@ const DrumMachine = () => {
       return;
     }
 
-    const name = window.prompt("Enter a name for this preset:", "My Preset");
-    if (!name) return;
+    // Check if a preset is selected
+    if (!selectedPreset) {
+      setModal({
+        isOpen: true,
+        type: 'alert',
+        title: 'No Preset Selected',
+        message: 'Please select a preset from the Loop Library to export.',
+        onConfirm: () => setModal({ ...modal, isOpen: false })
+      });
+      return;
+    }
 
-    const preset = {
-      version: "1.0",
-      name: name,
-      bpm: bpm,
-      pattern: JSON.parse(JSON.stringify(pattern)),
-      params: audio.getAllInstrumentParams(),
-      bassChords: [...bassChords],
-      muteState: { ...muteState }
-    };
+    setPromptModal({
+      isOpen: true,
+      title: 'Export Preset',
+      placeholder: 'Enter a name for this preset...',
+      value: selectedPreset, // Auto-populate with selected preset name
+      onConfirm: (name) => {
+        if (!name) return;
 
-    // Create blob and download
-    const blob = new Blob([JSON.stringify(preset, null, 2)], {
-      type: 'application/json'
+        const preset = {
+          version: "1.0",
+          name: name,
+          bpm: bpm,
+          pattern: JSON.parse(JSON.stringify(pattern)),
+          params: audio.getAllInstrumentParams(),
+          bassChords: [...bassChords],
+          muteState: { ...muteState }
+        };
+
+        // Create blob and download
+        const blob = new Blob([JSON.stringify(preset, null, 2)], {
+          type: 'application/json'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${name}.rfpreset`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        setPromptModal({ ...promptModal, isOpen: false });
+      }
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${name}.rfpreset`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
 
@@ -359,9 +502,18 @@ const DrumMachine = () => {
   };
 
   const handleAddAudioTrack = () => {
-    const name = window.prompt("Enter track name:", `Track ${audioTracks.length + 1}`) || `Track ${audioTracks.length + 1}`;
-    const id = `track_${Date.now()}`;
-    setAudioTracks(prev => [...prev, { id, name, isArmed: false, isRecording: false, url: null, volume: 0 }]);
+    setPromptModal({
+      isOpen: true,
+      title: 'Add Audio Track',
+      placeholder: 'Enter track name...',
+      value: `Track ${audioTracks.length + 1}`,
+      onConfirm: (name) => {
+        const trackName = name || `Track ${audioTracks.length + 1}`;
+        const id = `track_${Date.now()}`;
+        setAudioTracks(prev => [...prev, { id, name: trackName, isArmed: false, isRecording: false, url: null, volume: 0 }]);
+        setPromptModal({ ...promptModal, isOpen: false });
+      }
+    });
   };
 
   const handleArmTrack = (id) => {
@@ -487,8 +639,38 @@ const DrumMachine = () => {
           onImportPreset={handleImportPreset}
           onExportPreset={handleExportPreset}
           onClose={toggleMobileMenu}
+          presetLimitInfo={presetLimitInfo}
         />
       </div>
+      <SavePresetModal
+        isOpen={saveModalOpen}
+        onClose={() => setSaveModalOpen(false)}
+        onSave={handleSavePresetConfirm}
+        existingPresets={Object.keys(customPresets)}
+        isAtLimit={presetLimitInfo.count >= presetLimitInfo.max}
+        currentCount={presetLimitInfo.count}
+        maxPresets={presetLimitInfo.max}
+      />
+      <Modal
+        isOpen={modal.isOpen}
+        onClose={() => setModal({ ...modal, isOpen: false })}
+        onConfirm={modal.onConfirm || (() => setModal({ ...modal, isOpen: false }))}
+        title={modal.title}
+        type={modal.type}
+        danger={modal.danger}
+      >
+        <p>{modal.message}</p>
+      </Modal>
+      <Modal
+        isOpen={promptModal.isOpen}
+        onClose={() => setPromptModal({ ...promptModal, isOpen: false })}
+        onConfirm={promptModal.onConfirm}
+        title={promptModal.title}
+        type="prompt"
+        showInput={true}
+        inputPlaceholder={promptModal.placeholder}
+        inputValue={promptModal.value}
+      />
     </div>
   );
 };

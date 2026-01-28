@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { USER_TIER_LIMITS } from '../constants';
 
 export const presetService = {
     async fetchUserPresets(userId) {
@@ -23,7 +24,58 @@ export const presetService = {
         return presets;
     },
 
-    async savePreset(userId, name, presetData) {
+    async canSavePreset(userId, presetName, userTier = 'FREE') {
+        // Count existing presets, excluding the one we might be overwriting
+        const { count, error } = await supabase
+            .from('user_presets')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', userId)
+            .neq('name', presetName);  // Don't count if overwriting
+
+        if (error) {
+            console.error('Error checking preset limit:', error);
+            return { canSave: false, error: 'Failed to check preset limit' };
+        }
+
+        const maxPresets = USER_TIER_LIMITS[userTier].MAX_PRESETS;
+
+        // Check if this would be an overwrite (new preset with same name)
+        const { data: existing } = await supabase
+            .from('user_presets')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('name', presetName)
+            .maybeSingle();
+
+        const isOverwriting = !!existing;
+
+        if (count >= maxPresets && !isOverwriting) {
+            return {
+                canSave: false,
+                reason: 'limit_reached',
+                currentCount: count,
+                maxAllowed: maxPresets
+            };
+        }
+
+        return { canSave: true, currentCount: count, maxAllowed: maxPresets };
+    },
+
+    async savePreset(userId, name, presetData, userTier = 'FREE') {
+        // Validate against limit
+        const validation = await this.canSavePreset(userId, name, userTier);
+        if (!validation.canSave) {
+            const error = new Error(
+                validation.reason === 'limit_reached'
+                    ? `You've reached the maximum of ${validation.maxAllowed} presets for ${USER_TIER_LIMITS[userTier].TIER_NAME} users`
+                    : validation.error
+            );
+            error.code = validation.reason;
+            error.metadata = { currentCount: validation.currentCount, maxAllowed: validation.maxAllowed };
+            throw error;
+        }
+
+        // Continue with existing logic...
         // Check if preset with this name already exists
         const { data: existing } = await supabase
             .from('user_presets')
