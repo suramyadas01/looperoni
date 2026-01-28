@@ -279,6 +279,36 @@ input[type=range] {
     padding-bottom: 10px;
 }
 
+.preset-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.preset-count {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.preset-count span {
+    color: #FF6B00;
+}
+
+.preset-count .at-limit {
+    color: #ff9d00;
+    animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
 .save-btn {
     font-size: 0.7rem;
     padding: 6px 12px;

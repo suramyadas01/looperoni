@@ -237,3 +237,16 @@ export const CHORD_STRUCTURES = {
 };
 
 export const INITIAL_BASS_CHORDS = Array(16).fill('I');
+
+export const USER_TIER_LIMITS = {
+  FREE: {
+    MAX_PRESETS: 3,
+    TIER_NAME: 'Free'
+  },
+  PREMIUM: {
+    MAX_PRESETS: 50,  // Future use
+    TIER_NAME: 'Premium'
+  }
+};
+
+export const DEFAULT_USER_TIER = 'FREE';

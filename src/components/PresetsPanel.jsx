@@ -2,7 +2,7 @@ import React from 'react';
 import { FaFileImport, FaFileExport, FaTimes } from 'react-icons/fa';
 import { PRESETS } from '../constants';
 
-const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePreset, onDeletePreset, onImportPreset, onExportPreset, onClose }) => {
+const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePreset, onDeletePreset, onImportPreset, onExportPreset, onClose, presetLimitInfo }) => {
     return (
         <div className="presets-panel">
             <button className="mobile-close-btn" onClick={onClose} title="Close">
@@ -10,9 +10,18 @@ const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePrese
             </button>
             <div className="panel-header">
                 <h3>LOOP LIBRARY</h3>
-                <button className="save-btn" onClick={onSavePreset}>
-                    Save Current
-                </button>
+                <div className="preset-actions">
+                    {presetLimitInfo && (
+                        <div className="preset-count">
+                            <span className={presetLimitInfo.count >= presetLimitInfo.max ? 'at-limit' : ''}>
+                                {presetLimitInfo.count}/{presetLimitInfo.max}
+                            </span>
+                        </div>
+                    )}
+                    <button className="save-btn" onClick={onSavePreset}>
+                        Save Current
+                    </button>
+                </div>
             </div>
 
             <div className="preset-list">
