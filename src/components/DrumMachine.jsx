@@ -99,6 +99,13 @@ const DrumMachine = () => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [muteState]);
 
+  // Cleanup: Stop audio when component unmounts (e.g., navigating away)
+  useEffect(() => {
+    return () => {
+      audio.stop();
+    };
+  }, []);
+
   // Load user presets from Supabase
   useEffect(() => {
     const loadUserPresets = async () => {
