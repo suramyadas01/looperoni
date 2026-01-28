@@ -41,6 +41,29 @@
     color: var(--accent-primary);
 }
 
+.beta-badge {
+    background: linear-gradient(135deg, var(--accent-primary), #ff9d00);
+    color: black;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(255, 107, 0, 0.4);
+    animation: subtle-pulse 3s ease-in-out infinite;
+}
+
+@keyframes subtle-pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.85;
+        transform: scale(0.98);
+    }
+}
+
 .controls {
     display: flex;
     align-items: center;
