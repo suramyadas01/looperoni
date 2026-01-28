@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { presetService } from '../lib/presetService';
 
 const AuthContext = createContext({});
 
@@ -82,11 +83,38 @@ export const AuthProvider = ({ children }) => {
     };
 
     const deleteAccount = async () => {
-        // Note: This requires a server-side function or admin access
-        // For now, we'll just sign out the user
-        // In production, you'd call a Supabase Edge Function to delete the user
-        const { error } = await supabase.auth.signOut();
-        return { error };
+        if (!user) {
+            return { error: new Error('No user logged in') };
+        }
+
+        try {
+            // Step 1: Delete all user presets
+            await presetService.deleteAllUserPresets(user.id);
+
+            // Step 2: Delete the user account from Supabase Auth
+            // Note: This uses the Admin API which requires proper setup
+            const { error: deleteError } = await supabase.rpc('delete_user');
+
+            if (deleteError) {
+                console.error('Error deleting user account:', deleteError);
+                // Even if account deletion fails, we've deleted their data
+                // Sign them out as fallback
+                await supabase.auth.signOut();
+                return {
+                    error: deleteError,
+                    partialSuccess: true,
+                    message: 'Your data has been deleted. Please contact support to complete account deletion.'
+                };
+            }
+
+            // Sign out after successful deletion
+            await supabase.auth.signOut();
+            return { error: null, success: true };
+
+        } catch (error) {
+            console.error('Error in deleteAccount:', error);
+            return { error };
+        }
     };
 
     const value = {

@@ -29,5 +29,7 @@ dist-ssr
 *.sln
 *.sw?
 
+# Supabase migrations (run manually in Supabase dashboard)
+supabase-migrations/
 
 .claude

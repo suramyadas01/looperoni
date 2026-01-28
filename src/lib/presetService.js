@@ -145,5 +145,17 @@ export const presetService = {
         }
 
         return count || 0;
+    },
+
+    async deleteAllUserPresets(userId) {
+        const { error } = await supabase
+            .from('user_presets')
+            .delete()
+            .eq('user_id', userId);
+
+        if (error) {
+            console.error('Error deleting all user presets:', error);
+            throw error;
+        }
     }
 };
