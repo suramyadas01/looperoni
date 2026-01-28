@@ -9,11 +9,11 @@ export const INITIAL_MUTE_STATE = {
 };
 
 export const INITIAL_PATTERN = {
-    kick: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
-    snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-    hihat: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+    kick: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    snare: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    hihat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     tom: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    bass: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+    bass: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 
 export const PRESETS = {
@@ -237,3 +237,16 @@ export const CHORD_STRUCTURES = {
 };
 
 export const INITIAL_BASS_CHORDS = Array(16).fill('I');
+
+export const USER_TIER_LIMITS = {
+  FREE: {
+    MAX_PRESETS: 3,
+    TIER_NAME: 'Free'
+  },
+  PREMIUM: {
+    MAX_PRESETS: 50,  // Future use
+    TIER_NAME: 'Premium'
+  }
+};
+
+export const DEFAULT_USER_TIER = 'FREE';

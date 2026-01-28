@@ -43,3 +43,11 @@
 .read-the-docs {
   color: #888;
 }
+
+/* Remove padding on mobile for full-screen experience */
+@media (max-width: 767px) {
+  #root {
+    padding: 0;
+    max-width: 100%;
+  }
+}

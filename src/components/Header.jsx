@@ -1,5 +1,6 @@
 import React from 'react';
-import { FaPlay, FaStop, FaExpand, FaCompress, FaMusic } from 'react-icons/fa';
+import { FaPlay, FaStop, FaExpand, FaCompress, FaMusic, FaEraser, FaBars, FaTimes } from 'react-icons/fa';
+import { GiMetronome } from 'react-icons/gi';
 import { MUSICAL_KEYS } from '../constants';
 
 const Header = ({
@@ -10,11 +11,19 @@ const Header = ({
     isFullscreen,
     onToggleFullscreen,
     currentKey,
-    onKeyChange
+    onKeyChange,
+    onClearSequence,
+    metronomeEnabled,
+    onToggleMetronome,
+    mobileMenuOpen,
+    onToggleMobileMenu
 }) => {
     return (
         <header className="header">
-            <h1 style={{ marginRight: '20px' }}>looper<span className="accent">oni</span></h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <h1 style={{ margin: 0 }}>looper<span className="accent">oni</span></h1>
+                <span className="beta-badge">BETA</span>
+            </div>
             <div className="controls">
                 <button
                     className={`play-btn ${isPlaying ? 'active' : ''}`}
@@ -49,11 +58,35 @@ const Header = ({
                 </div>
 
                 <button
+                    className={`metronome-btn ${metronomeEnabled ? 'active' : ''}`}
+                    onClick={onToggleMetronome}
+                    title={metronomeEnabled ? "Disable Metronome" : "Enable Metronome"}
+                >
+                    <GiMetronome />
+                </button>
+
+                <button
+                    className="clear-btn"
+                    onClick={onClearSequence}
+                    title="Clear all sequences"
+                >
+                    <FaEraser />
+                </button>
+
+                <button
                     className={`fullscreen-btn ${isFullscreen ? 'active' : ''}`}
                     onClick={onToggleFullscreen}
                     title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
                 >
                     {isFullscreen ? <FaCompress /> : <FaExpand />}
+                </button>
+
+                <button
+                    className={`mobile-menu-btn ${mobileMenuOpen ? 'active' : ''}`}
+                    onClick={onToggleMobileMenu}
+                    title={mobileMenuOpen ? "Close Loop Library" : "Open Loop Library"}
+                >
+                    {mobileMenuOpen ? <FaTimes /> : <FaBars />}
                 </button>
             </div>
         </header>

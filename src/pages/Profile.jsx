@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { presetService } from '../lib/presetService';
+import Modal from '../components/Modal';
 import '../styles/Profile.css';
 
 const Profile = () => {
-    const { user, signOut, updatePassword } = useAuth();
+    const { user, signOut, updatePassword, deleteAccount } = useAuth();
     const navigate = useNavigate();
 
     const [presetCount, setPresetCount] = useState(0);
@@ -15,6 +16,9 @@ const Profile = () => {
     const [passwordError, setPasswordError] = useState('');
     const [passwordSuccess, setPasswordSuccess] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [deleteModal, setDeleteModal] = useState({ isOpen: false, step: 1 });
+    const [deleteConfirmText, setDeleteConfirmText] = useState('');
+    const [deleteLoading, setDeleteLoading] = useState(false);
 
     useEffect(() => {
         if (user) {
@@ -70,6 +74,42 @@ const Profile = () => {
         });
     };
 
+    const handleDeleteAccountClick = () => {
+        setDeleteModal({ isOpen: true, step: 1 });
+        setDeleteConfirmText('');
+    };
+
+    const handleDeleteAccountConfirm = async () => {
+        if (deleteConfirmText !== 'DELETE') {
+            return;
+        }
+
+        setDeleteLoading(true);
+
+        try {
+            const result = await deleteAccount();
+
+            if (result.error) {
+                if (result.partialSuccess) {
+                    // Data deleted but account deletion failed
+                    alert(result.message || 'Your data has been deleted. Please contact support to complete account deletion.');
+                    navigate('/login');
+                } else {
+                    alert('Failed to delete account. Please try again or contact support.');
+                }
+            } else {
+                // Complete success
+                navigate('/login?deleted=true');
+            }
+        } catch (error) {
+            console.error('Delete account error:', error);
+            alert('An error occurred while deleting your account. Please contact support.');
+        } finally {
+            setDeleteLoading(false);
+            setDeleteModal({ isOpen: false, step: 1 });
+        }
+    };
+
     return (
         <div className="profile-container">
             <header className="profile-header">
@@ -90,10 +130,6 @@ const Profile = () => {
                             <span className="info-value">
                                 {user?.created_at ? formatDate(user.created_at) : 'N/A'}
                             </span>
-                        </div>
-                        <div className="info-row">
-                            <span className="info-label">User ID</span>
-                            <span className="info-value info-id">{user?.id}</span>
                         </div>
                     </div>
                 </section>
@@ -182,11 +218,70 @@ const Profile = () => {
 
                 <section className="profile-section danger-zone">
                     <h2>Account Actions</h2>
-                    <button className="profile-btn logout" onClick={handleSignOut}>
-                        Sign Out
-                    </button>
+                    <div className="danger-zone-actions">
+                        <button className="profile-btn logout" onClick={handleSignOut}>
+                            Sign Out
+                        </button>
+                        <button className="profile-btn danger" onClick={handleDeleteAccountClick}>
+                            Delete Account
+                        </button>
+                    </div>
+                    <p className="danger-zone-warning">
+                        Deleting your account will permanently remove all your data including {presetCount} saved preset{presetCount !== 1 ? 's' : ''}.
+                        This action cannot be undone.
+                    </p>
                 </section>
             </div>
+
+            {/* Delete Account Confirmation Modal */}
+            {deleteModal.step === 1 && (
+                <Modal
+                    isOpen={deleteModal.isOpen}
+                    onClose={() => setDeleteModal({ isOpen: false, step: 1 })}
+                    onConfirm={() => setDeleteModal({ isOpen: true, step: 2 })}
+                    title="Delete Account?"
+                    type="confirm"
+                    danger={true}
+                    confirmText="Continue"
+                    cancelText="Cancel"
+                >
+                    <div className="modal-warning">
+                        <p><strong>This action cannot be undone.</strong></p>
+                        <p>Deleting your account will permanently remove:</p>
+                        <ul style={{ marginTop: '12px', marginBottom: '12px' }}>
+                            <li>Your account information and login credentials</li>
+                            <li>All {presetCount} saved preset{presetCount !== 1 ? 's' : ''}</li>
+                            <li>All associated data in compliance with data protection laws</li>
+                        </ul>
+                        <p>Are you sure you want to proceed?</p>
+                    </div>
+                </Modal>
+            )}
+
+            {deleteModal.step === 2 && (
+                <Modal
+                    isOpen={deleteModal.isOpen}
+                    onClose={() => setDeleteModal({ isOpen: false, step: 1 })}
+                    onConfirm={handleDeleteAccountConfirm}
+                    title="Final Confirmation"
+                    type="prompt"
+                    danger={true}
+                    confirmText={deleteLoading ? "Deleting..." : "Delete My Account"}
+                    cancelText="Cancel"
+                    showInput={true}
+                    inputPlaceholder="Type DELETE to confirm"
+                    inputValue={deleteConfirmText}
+                    onInputChange={setDeleteConfirmText}
+                >
+                    <div className="modal-error">
+                        <p><strong>Last chance to cancel.</strong></p>
+                        <p>
+                            To confirm deletion of your account and all associated data,
+                            type <strong>DELETE</strong> in the box below.
+                        </p>
+                    </div>
+                </Modal>
+            )}
         </div>
     );
 };

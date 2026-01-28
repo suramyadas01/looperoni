@@ -4,8 +4,6 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import DrumMachine from './components/DrumMachine';
 import Walkthrough from './pages/Walkthrough';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import TermsOfService from './pages/TermsOfService';
 import Feedback from './pages/Feedback';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -24,21 +22,13 @@ function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/terms" element={<TermsOfService />} />
           <Route path="/feedback" element={<Feedback />} />
 
-          {/* Protected routes */}
-          <Route path="/" element={
-            <ProtectedRoute>
-              <DrumMachine />
-            </ProtectedRoute>
-          } />
-          <Route path="/walkthrough" element={
-            <ProtectedRoute>
-              <Walkthrough />
-            </ProtectedRoute>
-          } />
+          {/* Public routes - no auth required */}
+          <Route path="/" element={<DrumMachine />} />
+          <Route path="/walkthrough" element={<Walkthrough />} />
+
+          {/* Protected routes - auth required */}
           <Route path="/profile" element={
             <ProtectedRoute>
               <Profile />

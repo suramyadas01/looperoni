@@ -28,3 +28,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Supabase migrations (run manually in Supabase dashboard)
+supabase-migrations/
+
+# Claude Code
+.claude
