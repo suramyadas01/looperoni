@@ -211,7 +211,7 @@ const Walkthrough = () => {
 
                 <h3>Cannot Save Presets</h3>
                 <ul>
-                    <li>Sign in with Google to enable cloud saving</li>
+                    <li>Sign in to enable cloud saving</li>
                     <li>Check if you've reached the 3-preset limit</li>
                     <li>Verify internet connection</li>
                 </ul>
