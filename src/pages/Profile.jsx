@@ -131,10 +131,6 @@ const Profile = () => {
                                 {user?.created_at ? formatDate(user.created_at) : 'N/A'}
                             </span>
                         </div>
-                        <div className="info-row">
-                            <span className="info-label">User ID</span>
-                            <span className="info-value info-id">{user?.id}</span>
-                        </div>
                     </div>
                 </section>
 
