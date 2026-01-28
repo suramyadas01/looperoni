@@ -20,7 +20,10 @@ const Header = ({
 }) => {
     return (
         <header className="header">
-            <h1 style={{ marginRight: '20px' }}>looper<span className="accent">oni</span></h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <h1 style={{ margin: 0 }}>looper<span className="accent">oni</span></h1>
+                <span className="beta-badge">BETA</span>
+            </div>
             <div className="controls">
                 <button
                     className={`play-btn ${isPlaying ? 'active' : ''}`}
