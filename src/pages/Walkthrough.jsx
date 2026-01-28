@@ -1,4 +1,6 @@
 import React from 'react';
+import { FaExpand, FaMusic, FaEraser } from 'react-icons/fa';
+import { GiMetronome } from 'react-icons/gi';
 import '../styles/Walkthrough.css';
 
 const Walkthrough = () => {
@@ -125,25 +127,25 @@ const Walkthrough = () => {
                     Adjust tempo from <strong>60 to 200 BPM</strong>. Changes apply instantly during playback.
                 </p>
 
-                <h3>Musical Key Selector</h3>
+                <h3><FaMusic className="icon-inline" /> Musical Key Selector</h3>
                 <p>
                     Choose from all 12 musical keys (C, C#, D, D#, E, F, F#, G, G#, A, A#, B).
                     Bass chord progressions automatically transpose to stay in key.
                 </p>
 
-                <h3>Metronome</h3>
+                <h3><GiMetronome className="icon-inline" /> Metronome</h3>
                 <p>
-                    Click the <strong>metronome icon</strong> to enable a click track for timing.
+                    Click the metronome icon to enable a click track for timing.
                 </p>
 
-                <h3>Clear Sequence</h3>
+                <h3><FaEraser className="icon-inline" /> Clear Sequence</h3>
                 <p>
-                    Click the <strong>eraser icon</strong> to reset all patterns to empty.
+                    Click the eraser icon to reset all patterns to empty.
                 </p>
 
-                <h3>Fullscreen Mode</h3>
+                <h3><FaExpand className="icon-inline" /> Fullscreen Mode</h3>
                 <p>
-                    Click the <strong>expand icon</strong> for a distraction-free environment.
+                    Click the expand icon for a distraction-free environment.
                     Exit fullscreen by pressing <kbd>Esc</kbd>.
                 </p>
             </section>
