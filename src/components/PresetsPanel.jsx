@@ -1,8 +1,15 @@
 import React from 'react';
-import { FaFileImport, FaFileExport, FaTimes } from 'react-icons/fa';
+import { FaFileImport, FaFileExport, FaTimes, FaCrown } from 'react-icons/fa';
 import { PRESETS } from '../constants';
 
-const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePreset, onDeletePreset, onImportPreset, onExportPreset, onClose, presetLimitInfo }) => {
+const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePreset, onDeletePreset, onImportPreset, onExportPreset, onClose, presetLimitInfo, user }) => {
+    const standardPresets = Object.entries(PRESETS).filter(([_, preset]) => !preset.premium);
+    const premiumPresets = Object.entries(PRESETS).filter(([_, preset]) => preset.premium);
+
+    // TODO: To restrict premium presets, use this check:
+    // const isPremiumUser = user?.tier === 'PREMIUM';
+    const isPremiumUser = true; // Currently all users have access
+
     return (
         <div className="presets-panel">
             <button className="mobile-close-btn" onClick={onClose} title="Close">
@@ -27,7 +34,7 @@ const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePrese
             <div className="preset-list">
                 <div className="preset-group">
                     <h4>FACTORY</h4>
-                    {Object.keys(PRESETS).map(name => (
+                    {standardPresets.map(([name, _]) => (
                         <button
                             key={name}
                             className={`preset-btn ${selectedPreset === name ? 'active' : ''}`}
@@ -37,6 +44,26 @@ const PresetsPanel = ({ selectedPreset, onLoadPreset, customPresets, onSavePrese
                         </button>
                     ))}
                 </div>
+
+                {premiumPresets.length > 0 && (
+                    <div className="preset-group premium-group">
+                        <h4>
+                            <FaCrown style={{ color: '#FFD700', marginRight: '5px', fontSize: '0.9em' }} />
+                            PREMIUM
+                        </h4>
+                        {premiumPresets.map(([name, _]) => (
+                            <button
+                                key={name}
+                                className={`preset-btn premium ${selectedPreset === name ? 'active' : ''} ${!isPremiumUser ? 'locked' : ''}`}
+                                onClick={() => onLoadPreset(name)}
+                                title={!isPremiumUser ? 'Premium feature - Upgrade to unlock' : name}
+                            >
+                                <FaCrown style={{ color: '#FFD700', marginRight: '6px', fontSize: '0.8em' }} />
+                                {name}
+                            </button>
+                        ))}
+                    </div>
+                )}
 
                 {Object.keys(customPresets).length > 0 && (
                     <div className="preset-group">

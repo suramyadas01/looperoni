@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { audio } from '../audio/AudioEngine';
 import Knob from './Knob';
+import { FaCrown } from 'react-icons/fa';
 
 const TuningModal = ({ instrument, onClose }) => {
     const [params, setParams] = useState({});
@@ -26,9 +27,14 @@ const TuningModal = ({ instrument, onClose }) => {
 
     return (
         <div className="tuning-modal-overlay">
-            <div className="tuning-modal">
+            <div className={`tuning-modal ${(instrument === 'synth' || instrument === 'sax') ? 'premium-modal' : ''}`}>
                 <div className="modal-header">
-                    <h3>TUNE: {instrument.toUpperCase()}</h3>
+                    <h3>
+                        {(instrument === 'synth' || instrument === 'sax') && (
+                            <FaCrown style={{ color: '#FFD700', marginRight: '8px', fontSize: '0.9em' }} />
+                        )}
+                        TUNE: {instrument.toUpperCase()}
+                    </h3>
                     <div className="header-actions">
                         <button className="test-btn" onClick={handleTestSound}>
                             ▶ Test
@@ -150,6 +156,102 @@ const TuningModal = ({ instrument, onClose }) => {
                             />
                         </>
                     )}
+
+                    {instrument === 'synth' && (
+                        <>
+                            <Knob
+                                label="Attack"
+                                min={0.001}
+                                max={0.5}
+                                step={0.01}
+                                value={params.attack || 0.02}
+                                onChange={(v) => updateParam('attack', v)}
+                                unit="s"
+                            />
+                            <Knob
+                                label="Decay"
+                                min={0.1}
+                                max={2.0}
+                                step={0.1}
+                                value={params.decay || 0.3}
+                                onChange={(v) => updateParam('decay', v)}
+                                unit="s"
+                            />
+                            <Knob
+                                label="Sustain"
+                                min={0}
+                                max={1}
+                                step={0.01}
+                                value={params.sustain || 0.5}
+                                onChange={(v) => updateParam('sustain', v)}
+                            />
+                            <Knob
+                                label="Release"
+                                min={0.1}
+                                max={3.0}
+                                step={0.1}
+                                value={params.release || 0.8}
+                                onChange={(v) => updateParam('release', v)}
+                                unit="s"
+                            />
+                        </>
+                    )}
+
+                    {instrument === 'sax' && (
+                        <>
+                            <Knob
+                                label="ModIndex"
+                                min={0}
+                                max={20}
+                                step={0.5}
+                                value={params.modulationIndex || 10}
+                                onChange={(v) => updateParam('modulationIndex', v)}
+                            />
+                            <Knob
+                                label="Harmony"
+                                min={0.5}
+                                max={3.0}
+                                step={0.1}
+                                value={params.harmonicity || 1.5}
+                                onChange={(v) => updateParam('harmonicity', v)}
+                            />
+                            <Knob
+                                label="Attack"
+                                min={0.001}
+                                max={0.5}
+                                step={0.01}
+                                value={params.attack || 0.05}
+                                onChange={(v) => updateParam('attack', v)}
+                                unit="s"
+                            />
+                            <Knob
+                                label="Decay"
+                                min={0.1}
+                                max={2.0}
+                                step={0.1}
+                                value={params.decay || 0.3}
+                                onChange={(v) => updateParam('decay', v)}
+                                unit="s"
+                            />
+                            <Knob
+                                label="Sustain"
+                                min={0}
+                                max={1}
+                                step={0.01}
+                                value={params.sustain || 0.6}
+                                onChange={(v) => updateParam('sustain', v)}
+                            />
+                            <Knob
+                                label="Release"
+                                min={0.1}
+                                max={3.0}
+                                step={0.1}
+                                value={params.release || 1.0}
+                                onChange={(v) => updateParam('release', v)}
+                                unit="s"
+                            />
+                        </>
+                    )}
                 </div>
             </div>
             <style>{`
@@ -176,6 +278,18 @@ const TuningModal = ({ instrument, onClose }) => {
           max-width: 500px;
           box-shadow: 0 0 30px rgba(255, 107, 0, 0.3);
           animation: modalPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .tuning-modal.premium-modal {
+          border-color: #FFD700;
+          box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+          background: linear-gradient(135deg, var(--surface-color) 0%, rgba(255, 215, 0, 0.03) 100%);
+        }
+
+        .tuning-modal.premium-modal .modal-header h3 {
+          color: #FFD700;
+          display: flex;
+          align-items: center;
         }
         
         .knobs-grid {

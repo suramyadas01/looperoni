@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { audio } from '../audio/AudioEngine';
-import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE, INITIAL_BASS_CHORDS, USER_TIER_LIMITS } from '../constants';
+import { INITIAL_PATTERN, PRESETS, INSTRUMENT_NAMES, INITIAL_MUTE_STATE, INITIAL_BASS_CHORDS, INITIAL_SYNTH_LENGTHS, INITIAL_SAX_LENGTHS, USER_TIER_LIMITS } from '../constants';
 import { transposeChordProgression } from '../utils/chordTransposer';
 import { useAuth } from '../context/AuthContext';
 import { presetService } from '../lib/presetService';
@@ -10,6 +10,7 @@ import PresetsPanel from './PresetsPanel';
 import TuningModal from './TuningModal';
 import SavePresetModal from './SavePresetModal';
 import Modal from './Modal';
+import TrackArrangement from './TrackArrangement';
 import '../styles/DrumMachine.css';
 
 const DrumMachine = () => {
@@ -32,22 +33,35 @@ const DrumMachine = () => {
     snare: -3,
     hihat: -10,
     tom: -2,
-    bass: -10
+    bass: -10,
+    synth: -12,
+    sax: -8
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentKey, setCurrentKey] = useState('C');
   const [bassChords, setBassChords] = useState(INITIAL_BASS_CHORDS);
+  const [synthChords, setSynthChords] = useState(INITIAL_BASS_CHORDS);
+  const [synthLengths, setSynthLengths] = useState(INITIAL_SYNTH_LENGTHS);
+  const [saxChords, setSaxChords] = useState(INITIAL_BASS_CHORDS);
+  const [saxLengths, setSaxLengths] = useState(INITIAL_SAX_LENGTHS);
   const [metronomeEnabled, setMetronomeEnabled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [modal, setModal] = useState({ isOpen: false, type: 'alert', title: '', message: '', onConfirm: null, danger: false });
   const [promptModal, setPromptModal] = useState({ isOpen: false, title: '', placeholder: '', value: '', onConfirm: null });
   const containerRef = useRef(null);
+  const [activeTab, setActiveTab] = useState('pattern'); // 'pattern' or 'track'
+  const [isPlayingTrack, setIsPlayingTrack] = useState(false);
+  const trackPlaybackRef = useRef(null);
 
   // Ref to access current values inside the Tone.js loop callback
   const patternRef = useRef(pattern);
   const audioTracksRef = useRef(audioTracks);
   const bassChordsRef = useRef(bassChords);
+  const synthChordsRef = useRef(synthChords);
+  const synthLengthsRef = useRef(synthLengths);
+  const saxChordsRef = useRef(saxChords);
+  const saxLengthsRef = useRef(saxLengths);
 
   useEffect(() => {
     patternRef.current = pattern;
@@ -60,6 +74,22 @@ const DrumMachine = () => {
   useEffect(() => {
     bassChordsRef.current = bassChords;
   }, [bassChords]);
+
+  useEffect(() => {
+    synthChordsRef.current = synthChords;
+  }, [synthChords]);
+
+  useEffect(() => {
+    synthLengthsRef.current = synthLengths;
+  }, [synthLengths]);
+
+  useEffect(() => {
+    saxChordsRef.current = saxChords;
+  }, [saxChords]);
+
+  useEffect(() => {
+    saxLengthsRef.current = saxLengths;
+  }, [saxLengths]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -77,13 +107,15 @@ const DrumMachine = () => {
         return;
       }
 
-      // Map number keys 1-5 to instrument indices
+      // Map number keys 1-7 to instrument indices
       const keyToInstrument = {
         '1': 'kick',
         '2': 'snare',
         '3': 'hihat',
         '4': 'tom',
-        '5': 'bass'
+        '5': 'bass',
+        '6': 'synth',
+        '7': 'sax'
       };
 
       const instrument = keyToInstrument[e.key];
@@ -136,8 +168,26 @@ const DrumMachine = () => {
 
   const loadPreset = (name, isCustom = false) => {
     const preset = isCustom ? customPresets[name] : PRESETS[name];
+
+    // TODO: To restrict premium presets, uncomment this check:
+    // if (preset && preset.premium && user?.tier !== 'PREMIUM') {
+    //   setModal({
+    //     isOpen: true,
+    //     type: 'alert',
+    //     title: 'Premium Feature',
+    //     message: 'This preset requires a Premium subscription. Upgrade to unlock!',
+    //     onConfirm: () => setModal({ ...modal, isOpen: false })
+    //   });
+    //   return;
+    // }
+
     if (preset) {
-      setPattern(preset.pattern);
+      // Ensure pattern has all instruments (fill missing ones with empty arrays)
+      const fullPattern = {
+        ...INITIAL_PATTERN,
+        ...preset.pattern
+      };
+      setPattern(fullPattern);
       setBpm(preset.bpm);
       audio.setBpm(preset.bpm);
 
@@ -153,10 +203,36 @@ const DrumMachine = () => {
         setBassChords(INITIAL_BASS_CHORDS);
       }
 
+      if (preset.synthChords) {
+        setSynthChords(preset.synthChords);
+      } else {
+        setSynthChords(INITIAL_BASS_CHORDS);
+      }
+
+      if (preset.synthLengths) {
+        setSynthLengths(preset.synthLengths);
+      } else {
+        setSynthLengths(INITIAL_SYNTH_LENGTHS);
+      }
+
+      if (preset.saxChords) {
+        setSaxChords(preset.saxChords);
+      } else {
+        setSaxChords(INITIAL_BASS_CHORDS);
+      }
+
+      if (preset.saxLengths) {
+        setSaxLengths(preset.saxLengths);
+      } else {
+        setSaxLengths(INITIAL_SAX_LENGTHS);
+      }
+
       if (preset.muteState) {
-        setMuteState(preset.muteState);
-        Object.keys(preset.muteState).forEach(inst => {
-          audio.setMute(inst, preset.muteState[inst]);
+        // Merge preset mute state with initial state to ensure all instruments are present
+        const fullMuteState = { ...INITIAL_MUTE_STATE, ...preset.muteState };
+        setMuteState(fullMuteState);
+        Object.keys(fullMuteState).forEach(inst => {
+          audio.setMute(inst, fullMuteState[inst]);
         });
       } else {
         setMuteState(INITIAL_MUTE_STATE);
@@ -188,7 +264,11 @@ const DrumMachine = () => {
       pattern: JSON.parse(JSON.stringify(pattern)),
       params: audio.getAllInstrumentParams(),
       muteState: { ...muteState },
-      bassChords: [...bassChords]
+      bassChords: [...bassChords],
+      synthChords: [...synthChords],
+      synthLengths: [...synthLengths],
+      saxChords: [...saxChords],
+      saxLengths: [...saxLengths]
     };
 
     // Update local state immediately for responsiveness
@@ -332,7 +412,9 @@ const DrumMachine = () => {
           pattern: preset.pattern,
           params: preset.params || {},
           muteState: preset.muteState || INITIAL_MUTE_STATE,
-          bassChords: preset.bassChords || INITIAL_BASS_CHORDS
+          bassChords: preset.bassChords || INITIAL_BASS_CHORDS,
+          synthChords: preset.synthChords || INITIAL_BASS_CHORDS,
+          synthLengths: preset.synthLengths || INITIAL_SYNTH_LENGTHS
         };
 
         setCustomPresets(prev => ({
@@ -371,8 +453,12 @@ const DrumMachine = () => {
           return;
         }
 
-        // Also load the preset immediately
-        setPattern(preset.pattern);
+        // Also load the preset immediately (ensure all instruments have patterns)
+        const fullPattern = {
+          ...INITIAL_PATTERN,
+          ...preset.pattern
+        };
+        setPattern(fullPattern);
         setBpm(preset.bpm);
         audio.setBpm(preset.bpm);
 
@@ -384,12 +470,44 @@ const DrumMachine = () => {
 
         if (preset.bassChords) {
           setBassChords(preset.bassChords);
+        } else {
+          setBassChords(INITIAL_BASS_CHORDS);
+        }
+
+        if (preset.synthChords) {
+          setSynthChords(preset.synthChords);
+        } else {
+          setSynthChords(INITIAL_BASS_CHORDS);
+        }
+
+        if (preset.synthLengths) {
+          setSynthLengths(preset.synthLengths);
+        } else {
+          setSynthLengths(INITIAL_SYNTH_LENGTHS);
+        }
+
+        if (preset.saxChords) {
+          setSaxChords(preset.saxChords);
+        } else {
+          setSaxChords(INITIAL_BASS_CHORDS);
+        }
+
+        if (preset.saxLengths) {
+          setSaxLengths(preset.saxLengths);
+        } else {
+          setSaxLengths(INITIAL_SAX_LENGTHS);
         }
 
         if (preset.muteState) {
-          setMuteState(preset.muteState);
-          Object.keys(preset.muteState).forEach(inst => {
-            audio.setMute(inst, preset.muteState[inst]);
+          const fullMuteState = { ...INITIAL_MUTE_STATE, ...preset.muteState };
+          setMuteState(fullMuteState);
+          Object.keys(fullMuteState).forEach(inst => {
+            audio.setMute(inst, fullMuteState[inst]);
+          });
+        } else {
+          setMuteState(INITIAL_MUTE_STATE);
+          Object.keys(INITIAL_MUTE_STATE).forEach(inst => {
+            audio.setMute(inst, false);
           });
         }
 
@@ -449,6 +567,10 @@ const DrumMachine = () => {
           pattern: JSON.parse(JSON.stringify(pattern)),
           params: audio.getAllInstrumentParams(),
           bassChords: [...bassChords],
+          synthChords: [...synthChords],
+          synthLengths: [...synthLengths],
+          saxChords: [...saxChords],
+          saxLengths: [...saxLengths],
           muteState: { ...muteState }
         };
 
@@ -481,13 +603,26 @@ const DrumMachine = () => {
         setCurrentStep(step);
         const currentPattern = patternRef.current;
         const currentBassChords = bassChordsRef.current;
+        const currentSynthChords = synthChordsRef.current;
+        const currentSynthLengths = synthLengthsRef.current;
+        const currentSaxChords = saxChordsRef.current;
+        const currentSaxLengths = saxLengthsRef.current;
 
         // Play metronome click
         audio.playMetronome(step, time);
 
         INSTRUMENT_NAMES.forEach(inst => {
           if (currentPattern[inst][step]) {
-            const extraData = inst === 'bass' ? { chord: currentBassChords[step] } : null;
+            let extraData = null;
+            if (inst === 'bass') {
+              extraData = { chord: currentBassChords[step] };
+            } else if (inst === 'synth') {
+              const noteLength = currentSynthLengths[step] || 1;
+              extraData = { chord: currentSynthChords[step], length: noteLength };
+            } else if (inst === 'sax') {
+              const noteLength = currentSaxLengths[step] || 1;
+              extraData = { chord: currentSaxChords[step], length: noteLength };
+            }
             audio.playInstrument(inst, time, extraData);
           }
         });
@@ -581,9 +716,15 @@ const DrumMachine = () => {
     const newKey = e.target.value;
     const oldKey = currentKey;
 
-    // Intelligently transpose bass chords based on music theory
-    const transposedChords = transposeChordProgression(bassChords, oldKey, newKey);
-    setBassChords(transposedChords);
+    // Intelligently transpose bass, synth, and sax chords based on music theory
+    const transposedBassChords = transposeChordProgression(bassChords, oldKey, newKey);
+    setBassChords(transposedBassChords);
+
+    const transposedSynthChords = transposeChordProgression(synthChords, oldKey, newKey);
+    setSynthChords(transposedSynthChords);
+
+    const transposedSaxChords = transposeChordProgression(saxChords, oldKey, newKey);
+    setSaxChords(transposedSaxChords);
 
     setCurrentKey(newKey);
     audio.setKey(newKey);
@@ -608,9 +749,123 @@ const DrumMachine = () => {
     }
   };
 
+  const handleSynthChordChange = (stepIndex, newChord) => {
+    if (newChord === 'OFF') {
+      // Turn off the note and clear its length
+      setPattern(prev => ({
+        ...prev,
+        synth: prev.synth.map((s, i) => i === stepIndex ? 0 : s)
+      }));
+      setSynthLengths(prev => {
+        const next = [...prev];
+        next[stepIndex] = 0;
+        return next;
+      });
+    } else {
+      // Just update the chord, don't change pattern or length
+      setSynthChords(prev => {
+        const next = [...prev];
+        next[stepIndex] = newChord;
+        return next;
+      });
+    }
+  };
+
+  const handleSynthDrag = (startIndex, endIndex, chord) => {
+    const start = Math.min(startIndex, endIndex);
+    const end = Math.max(startIndex, endIndex);
+    const length = end - start + 1;
+
+    // Update pattern - activate start step, deactivate others in range
+    setPattern(prev => ({
+      ...prev,
+      synth: prev.synth.map((s, i) => {
+        if (i === start) return 1;
+        if (i > start && i <= end) return 0;
+        return s;
+      })
+    }));
+
+    // Update chord for the start step
+    setSynthChords(prev => {
+      const next = [...prev];
+      next[start] = chord;
+      return next;
+    });
+
+    // Update lengths - set length for start step, clear others in range
+    setSynthLengths(prev => {
+      const next = [...prev];
+      next[start] = length;
+      for (let i = start + 1; i <= end; i++) {
+        next[i] = 0;
+      }
+      return next;
+    });
+  };
+
+  const handleSaxChordChange = (stepIndex, newChord) => {
+    if (newChord === 'OFF') {
+      // Turn off the note and clear its length
+      setPattern(prev => ({
+        ...prev,
+        sax: prev.sax.map((s, i) => i === stepIndex ? 0 : s)
+      }));
+      setSaxLengths(prev => {
+        const next = [...prev];
+        next[stepIndex] = 0;
+        return next;
+      });
+    } else {
+      // Just update the chord, don't change pattern or length
+      setSaxChords(prev => {
+        const next = [...prev];
+        next[stepIndex] = newChord;
+        return next;
+      });
+    }
+  };
+
+  const handleSaxDrag = (startIndex, endIndex, chord) => {
+    const start = Math.min(startIndex, endIndex);
+    const end = Math.max(startIndex, endIndex);
+    const length = end - start + 1;
+
+    // Update pattern - activate start step, deactivate others in range
+    setPattern(prev => ({
+      ...prev,
+      sax: prev.sax.map((s, i) => {
+        if (i === start) return 1;
+        if (i > start && i <= end) return 0;
+        return s;
+      })
+    }));
+
+    // Update chord for the start step
+    setSaxChords(prev => {
+      const next = [...prev];
+      next[start] = chord;
+      return next;
+    });
+
+    // Update lengths - set length for start step, clear others in range
+    setSaxLengths(prev => {
+      const next = [...prev];
+      next[start] = length;
+      for (let i = start + 1; i <= end; i++) {
+        next[i] = 0;
+      }
+      return next;
+    });
+  };
+
   const handleClearSequence = () => {
     setPattern(INITIAL_PATTERN);
     setBassChords(INITIAL_BASS_CHORDS);
+    setSynthChords(INITIAL_BASS_CHORDS);
+    setSynthLengths(INITIAL_SYNTH_LENGTHS);
+    setSaxChords(INITIAL_BASS_CHORDS);
+    setSaxLengths(INITIAL_SAX_LENGTHS);
   };
 
   const toggleMetronome = () => {
@@ -622,6 +877,72 @@ const DrumMachine = () => {
   const toggleMobileMenu = () => {
     setMobileMenuOpen(prev => !prev);
   };
+
+  const handlePlayTrack = async (arrangerBlocks) => {
+    if (arrangerBlocks.length === 0 || isPlayingTrack) return;
+
+    await audio.initialize();
+    setIsPlayingTrack(true);
+
+    // Sort blocks by position
+    const sortedBlocks = [...arrangerBlocks].sort((a, b) => a.position - b.position);
+
+    let currentBlockIndex = 0;
+    let currentBar = 0;
+
+    const playNextBlock = () => {
+      if (currentBlockIndex >= sortedBlocks.length) {
+        // Arrangement finished
+        audio.stop();
+        setIsPlayingTrack(false);
+        setIsPlaying(false);
+        return;
+      }
+
+      const block = sortedBlocks[currentBlockIndex];
+      const presetName = block.presetName;
+      const preset = { ...PRESETS, ...customPresets }[presetName];
+
+      if (!preset) {
+        currentBlockIndex++;
+        playNextBlock();
+        return;
+      }
+
+      // Load the preset but keep the current BPM
+      const currentBpm = bpm;
+      loadPreset(presetName, !!customPresets[presetName]);
+      // Restore the BPM to keep it fixed
+      setBpm(currentBpm);
+      audio.setBpm(currentBpm);
+
+      // Start playing if not already
+      if (!isPlaying) {
+        togglePlay();
+      }
+
+      // Duration of one bar (16 steps) in ms
+      const barDuration = (60 / bpm) * 4 * 1000;
+
+      // Play for the duration of the block
+      trackPlaybackRef.current = setTimeout(() => {
+        currentBar += block.duration;
+        currentBlockIndex++;
+        playNextBlock();
+      }, barDuration * block.duration);
+    };
+
+    playNextBlock();
+  };
+
+  // Cleanup track playback on unmount
+  useEffect(() => {
+    return () => {
+      if (trackPlaybackRef.current) {
+        clearTimeout(trackPlaybackRef.current);
+      }
+    };
+  }, []);
 
   return (
     <div className={`app-layout ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
@@ -641,8 +962,25 @@ const DrumMachine = () => {
           mobileMenuOpen={mobileMenuOpen}
           onToggleMobileMenu={toggleMobileMenu}
         />
-        <SequencerGrid
-          pattern={pattern}
+
+        <div className="tab-bar">
+          <button
+            className={`tab-button ${activeTab === 'pattern' ? 'active' : ''}`}
+            onClick={() => setActiveTab('pattern')}
+          >
+            PATTERN
+          </button>
+          <button
+            className={`tab-button ${activeTab === 'arranger' ? 'active' : ''}`}
+            onClick={() => setActiveTab('arranger')}
+          >
+            ARRANGER
+          </button>
+        </div>
+
+        {activeTab === 'pattern' ? (
+          <SequencerGrid
+            pattern={pattern}
           currentStep={currentStep}
           onToggleStep={toggleStep}
           onInstrumentClick={(inst) => setTuningInstrument(inst)}
@@ -658,8 +996,25 @@ const DrumMachine = () => {
           onInstrumentVolumeChange={handleInstrumentVolumeChange}
           bassChords={bassChords}
           onBassChordChange={handleBassChordChange}
+          synthChords={synthChords}
+          onSynthChordChange={handleSynthChordChange}
+          synthLengths={synthLengths}
+          onSynthDrag={handleSynthDrag}
+          saxChords={saxChords}
+          onSaxChordChange={handleSaxChordChange}
+          saxLengths={saxLengths}
+          onSaxDrag={handleSaxDrag}
           currentKey={currentKey}
         />
+        ) : (
+          <TrackArrangement
+            customPresets={customPresets}
+            onPlayTrack={handlePlayTrack}
+            currentlyPlaying={isPlayingTrack}
+            fixedBpm={bpm}
+          />
+        )}
+
         <TuningModal
           instrument={tuningInstrument}
           onClose={() => setTuningInstrument(null)}
@@ -677,6 +1032,7 @@ const DrumMachine = () => {
           onExportPreset={handleExportPreset}
           onClose={toggleMobileMenu}
           presetLimitInfo={presetLimitInfo}
+          user={user}
         />
       </div>
       <SavePresetModal

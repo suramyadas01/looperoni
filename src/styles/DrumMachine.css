@@ -438,6 +438,43 @@ input[type=range] {
     box-shadow: inset 0 0 10px rgba(255, 107, 0, 0.15);
 }
 
+/* Premium preset styles */
+.preset-group.premium-group h4 {
+    color: #FFD700;
+    display: flex;
+    align-items: center;
+}
+
+.preset-btn.premium {
+    border-left-color: #FFD700;
+    background: rgba(255, 215, 0, 0.05);
+    display: flex;
+    align-items: center;
+}
+
+.preset-btn.premium:hover {
+    background: rgba(255, 215, 0, 0.1);
+    border-left-color: #FFD700;
+}
+
+.preset-btn.premium.active {
+    background: rgba(255, 215, 0, 0.15);
+    border-left-color: #FFD700;
+    color: #FFD700;
+    box-shadow: inset 0 0 10px rgba(255, 215, 0, 0.2);
+}
+
+/* Future: To restrict premium presets, add this class when user is not premium */
+.preset-btn.premium.locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+    position: relative;
+}
+
+.preset-btn.premium.locked:hover {
+    background: rgba(255, 215, 0, 0.05);
+}
+
 .delete-preset-btn {
     background: transparent;
     border: 1px solid rgba(255, 0, 0, 0.3);
@@ -618,6 +655,11 @@ input[type=range] {
     padding-left: 5px;
 }
 
+.track-mixer.premium-mixer {
+    border-left-color: rgba(255, 215, 0, 0.4);
+    background: rgba(255, 215, 0, 0.03);
+}
+
 /* Adjust labels and values inside track knob */
 .audio-volume-knob .knob-label {
     font-size: 0.6rem;
@@ -716,6 +758,33 @@ input[type=range] {
     color: var(--accent-primary);
     border-color: var(--accent-primary);
     background: rgba(255, 107, 0, 0.15);
+}
+
+/* Premium track styling */
+.track.premium-track {
+    border-left: 2px solid #FFD700;
+    background: rgba(255, 215, 0, 0.03);
+}
+
+.track-label.premium-label {
+    color: #FFD700;
+    border-color: rgba(255, 215, 0, 0.3);
+    background: rgba(255, 215, 0, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.track-label.premium-label:hover {
+    color: #FFD700;
+    border-color: #FFD700;
+    background: rgba(255, 215, 0, 0.15);
+    box-shadow: 0 0 8px rgba(255, 215, 0, 0.3);
+}
+
+.track-label.premium-label.muted {
+    opacity: 0.4;
+    color: #FFD700;
 }
 
 .steps {
@@ -1194,4 +1263,43 @@ input[type=range] {
         width: 36px;
         height: 36px;
     }
+}
+/* Tab Bar Styles */
+.tab-bar {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 20px;
+    background: var(--surface-highlight);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--surface-border);
+}
+
+.tab-button {
+    flex: 1;
+    padding: 12px 20px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+}
+
+.tab-button:hover {
+    color: var(--text-primary);
+    background: rgba(255, 107, 0, 0.1);
+}
+
+.tab-button.active {
+    background: var(--accent-primary);
+    color: var(--bg-primary);
+    box-shadow: 0 2px 8px rgba(255, 107, 0, 0.3);
+}
+
+.tab-button.active:hover {
+    background: #ff8040;
 }
