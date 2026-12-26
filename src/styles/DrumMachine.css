@@ -900,6 +900,95 @@ input[type=range] {
     filter: brightness(1.5);
 }
 
+/* HELD NOTES (SYNTH): one block per note, laid over the 16 steps */
+.steps.note-row {
+    display: grid;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    user-select: none;
+    touch-action: pan-y;
+    cursor: crosshair;
+}
+
+.note-row > * {
+    grid-row: 1;
+    min-width: 0;
+}
+
+.step.note-cell {
+    background: rgba(255, 215, 0, 0.05);
+    border-color: rgba(255, 215, 0, 0.2);
+}
+
+.step.note-cell:hover {
+    border-color: #FFD700;
+}
+
+.step.note-cell.playing {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.note-block {
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 3px;
+    overflow: hidden;
+    background: #FFD700;
+    border-radius: 4px;
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.4);
+    cursor: ew-resize;
+}
+
+.note-block.draft {
+    opacity: 0.75;
+}
+
+.note-block.playing {
+    filter: brightness(1.2);
+    box-shadow: 0 0 15px var(--accent-success);
+}
+
+.note-length {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: bold;
+    line-height: 1;
+    color: #000;
+}
+
+.note-chord {
+    width: 100%;
+    max-width: 90px;
+    height: 20px;
+    padding: 0 2px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    text-align: center;
+    text-align-last: center;
+    color: #FFD700;
+    background: #1a1a1a;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+/* No room for the arrow on a one-step note */
+.note-block.single .note-chord {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0;
+    font-size: 0.6rem;
+}
+
+.note-chord:focus-visible {
+    outline: 2px solid white;
+}
+
 /* MOBILE MENU BURGER BUTTON */
 .mobile-menu-btn {
     background: var(--surface-highlight);
@@ -1147,6 +1236,24 @@ input[type=range] {
         font-size: 0.65rem;
     }
 
+    .note-block {
+        padding: 2px;
+        gap: 0;
+    }
+
+    .note-length {
+        font-size: 0.55rem;
+    }
+
+    .note-chord {
+        height: 14px;
+        font-size: 0.6rem;
+    }
+
+    .note-block.single .note-chord {
+        font-size: 0.45rem;
+    }
+
     .track-mixer {
         width: 50px;
         padding-left: 3px;
@@ -1263,43 +1370,4 @@ input[type=range] {
         width: 36px;
         height: 36px;
     }
-}
-/* Tab Bar Styles */
-.tab-bar {
-    display: flex;
-    gap: 2px;
-    margin-bottom: 20px;
-    background: var(--surface-highlight);
-    padding: 4px;
-    border-radius: 8px;
-    border: 1px solid var(--surface-border);
-}
-
-.tab-button {
-    flex: 1;
-    padding: 12px 20px;
-    background: transparent;
-    color: var(--text-secondary);
-    border: none;
-    border-radius: 6px;
-    font-weight: bold;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: all 0.2s;
-    letter-spacing: 0.5px;
-}
-
-.tab-button:hover {
-    color: var(--text-primary);
-    background: rgba(255, 107, 0, 0.1);
-}
-
-.tab-button.active {
-    background: var(--accent-primary);
-    color: var(--bg-primary);
-    box-shadow: 0 2px 8px rgba(255, 107, 0, 0.3);
-}
-
-.tab-button.active:hover {
-    background: #ff8040;
 }

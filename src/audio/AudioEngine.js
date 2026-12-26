@@ -70,25 +70,6 @@ class AudioEngine {
                     sustain: 0.5,
                     release: 0.8,
                 }
-            }).toDestination(),
-
-            sax: new Tone.PolySynth(Tone.FMSynth, {
-                harmonicity: 1.5,
-                modulationIndex: 10,
-                oscillator: { type: "sine" },
-                envelope: {
-                    attack: 0.05,
-                    decay: 0.3,
-                    sustain: 0.6,
-                    release: 1.0,
-                },
-                modulation: { type: "sine" },
-                modulationEnvelope: {
-                    attack: 0.01,
-                    decay: 0.2,
-                    sustain: 0.3,
-                    release: 0.5
-                }
             }).toDestination()
         };
 
@@ -99,7 +80,6 @@ class AudioEngine {
         this.instruments.tom.volume.value = -2;
         this.instruments.bass.volume.value = -10;
         this.instruments.synth.volume.value = -12;
-        this.instruments.sax.volume.value = -8;
 
         this.isPlaying = false;
         this.currentStep = 0;
@@ -110,8 +90,7 @@ class AudioEngine {
             hihat: false,
             tom: false,
             bass: false,
-            synth: false,
-            sax: false
+            synth: false
         };
         this.currentKey = "C";
 
@@ -250,46 +229,8 @@ class AudioEngine {
                 return `${MUSICAL_KEYS[noteIndex]}${octave}`;
             });
 
-            // Calculate duration based on length (each step = 16th note)
-            // length 1 = "16n", length 2 = "8n", length 4 = "4n", etc.
-            const duration = length === 1 ? "16n" :
-                           length === 2 ? "8n" :
-                           length === 3 ? "8n." :
-                           length === 4 ? "4n" :
-                           length === 6 ? "4n." :
-                           length === 8 ? "2n" :
-                           length >= 16 ? "1n" :
-                           `${16 / length}n`;
-
-            this.instruments[name].triggerAttackRelease(notes, duration, time);
-        } else if (name === 'sax') {
-            const chord = extraData?.chord || 'I';
-            const length = extraData?.length || 1;
-            const romanToDegree = { 'I': 0, 'ii': 1, 'iii': 2, 'IV': 3, 'V': 4, 'vi': 5, 'vii': 6 };
-            const degree = romanToDegree[chord] !== undefined ? romanToDegree[chord] : 0;
-            const scaleIntervals = [0, 2, 4, 5, 7, 9, 11];
-            const rootIndex = MUSICAL_KEYS.indexOf(this.currentKey);
-
-            const chordRootIndex = (rootIndex + scaleIntervals[degree]) % 12;
-            const chordType = DIATONIC_CHORDS[degree];
-            const structure = CHORD_STRUCTURES[chordType];
-
-            // Sax plays in octaves 4-5 (higher than synth)
-            const notes = structure.map(interval => {
-                const noteIndex = (chordRootIndex + interval) % 12;
-                const octave = chordRootIndex + interval >= 12 ? 5 : 4;
-                return `${MUSICAL_KEYS[noteIndex]}${octave}`;
-            });
-
-            // Calculate duration based on length (each step = 16th note)
-            const duration = length === 1 ? "16n" :
-                           length === 2 ? "8n" :
-                           length === 3 ? "8n." :
-                           length === 4 ? "4n" :
-                           length === 6 ? "4n." :
-                           length === 8 ? "2n" :
-                           length >= 16 ? "1n" :
-                           `${16 / length}n`;
+            // Each step is a 16th note, so hold for exactly `length` of them
+            const duration = { '16n': length };
 
             this.instruments[name].triggerAttackRelease(notes, duration, time);
         }
@@ -389,18 +330,6 @@ class AudioEngine {
                     release: params.release !== undefined ? params.release : instrument.options.envelope.release
                 }
             });
-        } else if (name === 'sax') {
-            // For PolySynth with FMSynth
-            instrument.set({
-                harmonicity: params.harmonicity !== undefined ? params.harmonicity : instrument.options.harmonicity,
-                modulationIndex: params.modulationIndex !== undefined ? params.modulationIndex : instrument.options.modulationIndex,
-                envelope: {
-                    attack: params.attack !== undefined ? params.attack : instrument.options.envelope.attack,
-                    decay: params.decay !== undefined ? params.decay : instrument.options.envelope.decay,
-                    sustain: params.sustain !== undefined ? params.sustain : instrument.options.envelope.sustain,
-                    release: params.release !== undefined ? params.release : instrument.options.envelope.release
-                }
-            });
         }
     }
 
@@ -429,14 +358,6 @@ class AudioEngine {
             params.filterFreq = inst.options.filterEnvelope.baseFrequency;
         } else if (name === 'synth') {
             // Polysynth options access
-            params.attack = inst.options.envelope.attack;
-            params.decay = inst.options.envelope.decay;
-            params.sustain = inst.options.envelope.sustain;
-            params.release = inst.options.envelope.release;
-        } else if (name === 'sax') {
-            // Polysynth with FMSynth options access
-            params.harmonicity = inst.options.harmonicity;
-            params.modulationIndex = inst.options.modulationIndex;
             params.attack = inst.options.envelope.attack;
             params.decay = inst.options.envelope.decay;
             params.sustain = inst.options.envelope.sustain;
